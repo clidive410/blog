@@ -3,4 +3,5 @@
 .vscode/
 *.sql
 *.sql.gz
-wp-config.php
+node_modules/
+vendor/
