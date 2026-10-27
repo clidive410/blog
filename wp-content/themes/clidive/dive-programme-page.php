@@ -1,0 +1,166 @@
+<?php
+
+// Exit if accessed directly
+if (!defined('ABSPATH')) exit;
+
+/**
+ * Standard Content Template
+ * Template Name:  Dive Programme Page
+ * @file           dive-programme-page.php
+ * @package        Clidive
+ * @version        Release: 1.0
+ * @filesource     wp-content/themes/clidive/dive-programme-page.php
+ */
+?>
+
+<?php get_header(); ?>
+<?php if ($options['breadcrumb'] == 0): ?>
+	<?php echo responsive_breadcrumb_lists(); ?>
+<?php endif; ?>
+
+<?php if (!is_user_logged_in()) { ?>
+	<div class="dive-programme-note"><b>Note:</b> Clidive Members should <a href="/login">login</a> to see full details
+	</div>
+<?php } ?>
+
+	<style>
+		.narrowTable {
+			display: none;
+		}
+
+		.wideTable {
+			display: block;
+		}
+		.narrowTable td p  {
+			overflow-wrap: break-word;
+			word-wrap: break-word;
+
+			-ms-word-break: break-all;
+			/* This is the dangerous one in WebKit, as it breaks things wherever */
+			word-break: break-all;
+			/* Instead use this non-standard one: */
+			word-break: break-word;
+			padding-left: 10px;
+		}
+
+		@media (max-width: 700px) {
+			.narrowTable {
+				display: block;
+			}
+			.narrowTable p span{
+				font-weight: bold;
+			}
+			.narrowTable p.heading{
+				font-weight: bold;
+				font-size: 1.1em;
+				background-color: #ddd;
+
+			}
+
+			.wideTable {
+				display: none;
+			}
+		}
+
+	</style>
+
+
+	<!-- Add note from ACF entry -->
+	<div class="dive-programme-intro"><?php the_field('dive_programme_intro'); ?></div>
+
+	<!-- Generate Dive Programme Table, from ACF entries -->
+	<h2>Details</h2>
+<?php $dive_programme = get_field('dive_programme'); ?>
+	<div class="dive-programme-table">
+		<table class="wideTable">
+			<tr class="dive-programme-headers">
+				<td class="dive-programme-date">From</td>
+				<td class="dive-programme-date">To</td>
+				<td>Location</td>
+				<td>Dive Type</td>
+				<td class="dive-programme-grade">Grade</td>
+				<?php if ( is_user_logged_in() ) { ?>
+					<td class="dive-programme-spaces">Spaces</td>
+					<td>Cost (Deposit)</td>
+					<td>Deposit Code</td>
+				<?}?>
+				<td>DM</td>
+			</tr>
+			<?php foreach($dive_programme as $trip_entry) {?>
+				<tr class="dive-programme-trips">
+					<td><?=date("D j M Y", strtotime($trip_entry['from']));?></td>
+					<td><?=date("D j M Y", strtotime($trip_entry['to']));?></td>
+					<td><?=$trip_entry['location'];?></td>
+					<td><?=$trip_entry['divetype'];?></td>
+					<td><?=$trip_entry['grade'];?></td>
+					<?php if ( is_user_logged_in() ) { ?>
+						<td><?=$trip_entry['spaces'];?></td>
+						<td>£<?=$trip_entry['cost'];?> (£<?=$trip_entry['deposit'];?>)</td>
+						<td style="font-family: 'Courier New', Courier, monospace;"><?=$trip_entry['code'];?></td>
+					<?php } ?>
+					<td><?=$trip_entry['dm'];?></td>
+				</tr><tr class="dive-programme-description">
+					<td colspan="3"/><td colspan="6"><?=$trip_entry['details'];?></td>
+				</tr>
+			<?php } ?>
+		</table>
+
+		<table class="narrowTable">
+			<?php foreach ($dive_programme as $trip_entry) { ?>
+				<tr>
+					<td>
+						<p class="heading"><?= date("D j M", strtotime($trip_entry['from'])) . ' - ' . date("D j M", strtotime($trip_entry['to'])); ?>,
+							 <?= $trip_entry['location']; ?></p>
+						<p><span>Dive Type: </span> <?= $trip_entry['divetype']; ?></p>
+						<p><span>Grade: </span><?= $trip_entry['grade']; ?></p>
+						<?php if (is_user_logged_in()) { ?>
+							<p><span>Spaces: </span><?= $trip_entry['spaces']; ?></p>
+							<p><span>Cost (Deposit): </span>£<?= $trip_entry['cost']; ?> (£<?= $trip_entry['deposit']; ?>)</p>
+							<p><span>Deposit Code: </span><?= $trip_entry['code']; ?></p>
+						<? } ?>
+						<p><span>Dive Manager: </span><?= $trip_entry['dm']; ?></p>
+						<p><span>Details: </span><?= $trip_entry['details']; ?></p>
+					</td>
+				</tr>
+				<?php
+			} ?>
+		</table>
+	</div>
+
+<?php if (is_user_logged_in()) { ?>
+	<!--WP CMS Content -->
+	<div id="dive-programme-info" class="grid col-380">
+	<?php if (have_posts()) : ?>
+		<?php while (have_posts()) : the_post(); ?>
+			<div class="post-entry">
+				<?php the_content(__('Read more &#8250;', 'responsive')); ?>
+				<?php wp_link_pages(array('before' => '<div class="pagination">' . __('Pages:', 'responsive'), 'after' => '</div>')); ?>
+			</div><!-- end of .post-entry -->
+			<div class="post-edit"><?php edit_post_link(__('Edit', 'responsive')); ?></div>
+			</div><!-- end of #post-<?php the_ID(); ?> -->
+
+
+			<!-- ACF content. -->
+			<?php $acf_dive_contacts = get_field('dive_programme_contacts'); ?>
+
+			<div id="dive-programme-contacts" class="grid dive-programme-contacts col-460">
+				<table>
+					<?php
+					foreach ($acf_dive_contacts as $acf_dive_contact) {
+						$name = $acf_dive_contact['name'];
+						$email = $acf_dive_contact['email'];
+						?>
+						<tr>
+							<td><?= $name; ?></td>
+							<td><a href="mailto:<?= $email; ?>"><?= $email; ?></a></td>
+						</tr>
+					<?php } ?>
+				</table>
+
+			</div>
+		<?php endwhile; ?>
+	<?php endif; ?>
+	<!-- end of #content -->
+<? } ?>
+
+<?php get_footer(); ?>

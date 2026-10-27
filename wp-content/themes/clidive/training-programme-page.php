@@ -1,0 +1,103 @@
+<?php
+
+// Exit if accessed directly
+if ( !defined('ABSPATH')) exit;
+
+/**
+ * Standard Content Template
+   Template Name:  Training Programme Page
+ * @file           training-programme-page.php
+ * @package        Clidive
+ * @version        Release: 1.0
+ * @filesource     wp-content/themes/clidive/training-programme-page.php
+ */
+?>
+<?php get_header(); ?>
+
+<!-- Use two divs for page content. One for the loop, one controlled by ACF for the photos -->
+<div id="content-text">
+<?php if ($options['breadcrumb'] == 0): ?>
+	<?php echo responsive_breadcrumb_lists(); ?>
+<?php endif; ?>
+<?php if (have_posts()) : ?>
+		<?php while (have_posts()) : the_post(); ?>    
+                
+                <div class="post-entry">
+                    <?php if ( has_post_thumbnail()) : ?>
+                        <a href="<?php the_permalink(); ?>" title="<?php the_title_attribute(); ?>" >
+                    <?php the_post_thumbnail(); ?>
+                        </a>
+                    <?php endif; ?>
+                    <?php the_content(__('Read more &#8250;', 'responsive')); ?>
+                    <?php wp_link_pages(array('before' => '<div class="pagination">' . __('Pages:', 'responsive'), 'after' => '</div>')); ?>
+                </div><!-- end of .post-entry -->
+                
+				<div class="post-edit"><?php edit_post_link(__('Edit', 'responsive')); ?></div>               
+            </div><!-- end of #post-<?php the_ID(); ?> -->
+    <?php endwhile; ?>   
+<?php endif; ?>
+
+<?php if (!is_user_logged_in()) { ?>
+	<div class="dive-programme-note"><b>Note:</b> Clidive Members can <a href="/login">login</a> to see Contacts' email addresses at the bottom of the page.
+	</div>
+<?php } ?>
+<?php if (is_user_logged_in()) { ?>
+	<div >If you have ideas for other training courses or a more general training query contact either the Training Officer for diver grade training, or the Skills Development Officer for skills development courses. All contact details are at the bottom of the page.
+	</div>
+<?php } ?>
+
+<!-- Generate Training Programme Table, from ACF entries -->
+<?php $dive_programme = get_field('training_programme');?>
+<div class="dive-programme-table">
+	<table>
+	<tr class="dive-programme-headers">
+		<td class="dive-programme-date">From</td>
+		<td class="dive-programme-date">To</td>
+		<td>Course</td>
+		<td>Details</td>
+		<td>Location</td>
+		<td>Cost</td>
+		<td>Contact</td>
+	</tr>
+	<?php foreach($dive_programme as $trip_entry) {?>	
+		<tr class="dive-programme-trips">
+			<td><?=date("D j M", strtotime($trip_entry['from']));?></td>
+			<td><?=$trip_entry['to'] != null?date("D j M", strtotime($trip_entry['to'])):"";?></td>
+			<td><?=$trip_entry['training_type'];?></td>
+			<td><?=$trip_entry['details'];?></td>
+			<td><?=$trip_entry['location'];?></td>
+			<td><?=$trip_entry['cost'];?></td>
+			<td><?=$trip_entry['contact'];?></td>
+		</tr>
+	<?php }?>
+	</table>
+</div>
+
+
+<?php if (is_user_logged_in()) { ?>
+	<!--WP CMS Content -->
+	
+
+
+			<!-- ACF content. -->
+			<?php $acf_dive_contacts = get_field('training_programme_contacts'); ?>
+
+			<div id="dive-programme-contacts" class="grid dive-programme-contacts col-460">
+				<table>
+					<?php
+					foreach ($acf_dive_contacts as $acf_dive_contact) {
+						$name = $acf_dive_contact['name'];
+						$email = $acf_dive_contact['email'];
+						?>
+						<tr>
+							<td><?= $name; ?></td>
+							<td><a href="mailto:<?= $email; ?>"><?= $email; ?></a></td>
+						</tr>
+					<?php } ?>
+				</table>
+
+			</div>
+
+<? } ?>
+
+<?php get_footer(); ?>
