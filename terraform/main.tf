@@ -5,6 +5,8 @@ locals {
   # create the replacement before swapping it into the service.
   caddyfile        = file("${path.module}/../Caddyfile")
   caddyfile_name   = "${local.stack}_caddyfile_${substr(sha256(local.caddyfile), 0, 8)}"
+  php_ini          = file("${path.module}/../php-hardening.ini")
+  php_ini_name     = "${local.stack}_php_ini_${substr(sha256(local.php_ini), 0, 8)}"
   db_password_name = "${local.stack}_db_password_${substr(sha256(random_password.db.result), 0, 8)}"
   db_root_name     = "${local.stack}_db_root_password_${substr(sha256(random_password.db_root.result), 0, 8)}"
 
@@ -54,6 +56,15 @@ resource "docker_secret" "db_root_password" {
 resource "docker_config" "caddyfile" {
   name = local.caddyfile_name
   data = base64encode(local.caddyfile)
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+resource "docker_config" "php_ini" {
+  name = local.php_ini_name
+  data = base64encode(local.php_ini)
 
   lifecycle {
     create_before_destroy = true
@@ -173,6 +184,12 @@ resource "docker_service" "wordpress" {
         secret_id   = docker_secret.db_password.id
         secret_name = docker_secret.db_password.name
         file_name   = "/run/secrets/db_password"
+      }
+
+      configs {
+        config_id   = docker_config.php_ini.id
+        config_name = docker_config.php_ini.name
+        file_name   = "/usr/local/etc/php/conf.d/zz-hardening.ini"
       }
 
       mounts {

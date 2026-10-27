@@ -23,8 +23,9 @@ variable "acme_email" {
 }
 
 variable "wordpress_image" {
-  type    = string
-  default = "wordpress:6-php8.3-apache"
+  description = "Pin to a WordPress major/minor and a PHP branch in active support. Rebuilt by Docker within hours of a PHP security release; re-apply to pick it up."
+  type        = string
+  default     = "wordpress:7.1-php8.4-apache"
 }
 
 variable "mariadb_image" {
