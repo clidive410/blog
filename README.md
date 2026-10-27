@@ -15,19 +15,23 @@ the Terraform state (git-ignored) and on the instance.
 
 ## Deploy
 
+Open a pull request: the `terraform` workflow plans and comments the plan. Merge to `main`: it applies.
+
+CI authenticates to AWS with OIDC (role `github-actions-blog`, state only) and to the instance
+with the `SSH_PRIVATE_KEY` repository secret, whose public half is registered in `infra` as
+`extra_ssh_public_keys`. State lives in `s3://clidive-terraform-state-487766725937/blog/`.
+
+To plan locally (SSH access as `admin` plus the `clidive-admin` AWS profile from the infra README):
+
 ```sh
 cd terraform
-terraform init
-terraform apply
+AWS_PROFILE=clidive-admin terraform init
+AWS_PROFILE=clidive-admin terraform plan
 ```
-
-Requires SSH access as `admin` to the instance (the key registered in `infra`). The first apply
-creates the network, volumes, secrets and services; Caddy obtains the certificate automatically
-once `site_host` resolves to the instance.
 
 ## Update
 
-Bump an image tag in `terraform/variables.tf` and `terraform apply`. WordPress and Caddy use
+Bump an image tag in `terraform/variables.tf` in a pull request and merge. WordPress and Caddy use
 `start-first` rolling updates, so the new task is healthy before the old one stops. The
 database uses `stop-first` (single stateful instance), so a MariaDB upgrade is a short outage.
 
@@ -41,5 +45,5 @@ On the server: `scripts/backup.sh` writes a database dump and a `wp-content` arc
 
 ## Changing the domain
 
-Set `site_host` (for example in `terraform/terraform.tfvars`) and `terraform apply`. Caddy
+Change the `site_host` default in `terraform/variables.tf` and merge. Caddy
 requests a new certificate and WordPress picks the new URL up from `WP_HOME`/`WP_SITEURL`.
