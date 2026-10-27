@@ -204,7 +204,7 @@ resource "docker_service" "wordpress" {
         interval     = "15s"
         timeout      = "5s"
         retries      = 3
-        start_period = "60s"
+        start_period = "1m"
       }
     }
 
