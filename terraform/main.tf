@@ -148,6 +148,7 @@ resource "docker_service" "db" {
     restart_policy {
       condition = "any"
       delay     = "5s"
+      window    = "0s" # Swarm reports 0s when unset; stating it avoids a perpetual diff
     }
   }
 
@@ -214,6 +215,7 @@ resource "docker_service" "wordpress" {
     restart_policy {
       condition = "any"
       delay     = "5s"
+      window    = "0s" # Swarm reports 0s when unset; stating it avoids a perpetual diff
     }
   }
 
@@ -278,6 +280,7 @@ resource "docker_service" "caddy" {
     restart_policy {
       condition = "any"
       delay     = "5s"
+      window    = "0s" # Swarm reports 0s when unset; stating it avoids a perpetual diff
     }
   }
 
