@@ -39,7 +39,7 @@ if ( !defined('ABSPATH')) exit;
 					); 
 				?>
          <?php } ?>
-		<p>	<img src="https://www.clidive.org/wp-content/uploads/2025/06/LGBTQIA-Flag.png" style="width: 40px"> <font size="2"> &nbsp;&nbsp;We are an LGBTQIA+ friendly club </font> </p>
+		<p>	<img src="<?php echo esc_url( content_url( '/uploads/2025/06/LGBTQIA-Flag.png' ) ); ?>" style="width: 40px"> <font size="2"> &nbsp;&nbsp;We are an LGBTQIA+ friendly club </font> </p>
 			
          </div><!-- end of col-540 -->
          

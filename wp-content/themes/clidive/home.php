@@ -104,7 +104,7 @@ div.logo-slider:after {
 <!-- <div class="logo-slider">
 	<div>
     	<h1>
-			<a href="https://www.clidive.org/about-clidive/save-our-club/">Save our club</a>
+			<a href="<?php echo esc_url( home_url( '/about-clidive/save-our-club/' ) ); ?>">Save our club</a>
 		</h1>
   	</div> 
 </div>
