@@ -1,0 +1,12 @@
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_HOST} {
+	encode zstd gzip
+	reverse_proxy clidive_wordpress:80
+
+	# Keep WordPress internals off the public internet
+	@blocked path /xmlrpc.php /wp-config.php /readme.html /license.txt
+	respond @blocked 403
+}
