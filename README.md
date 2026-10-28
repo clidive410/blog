@@ -17,5 +17,9 @@ and is covered by the backup script in `infra`.
 
 ## Deploying to the site
 
-Not wired up yet. The plan is a workflow in this repo that syncs `wp-content/` into the
-`clidive_wp_data` volume on the instance when `main` changes.
+Every push to `main` that touches `wp-content/` runs `.github/workflows/deploy.yml`: PHP lint of every
+file, then an rsync of `wp-content/themes/clidive` and `wp-content/mu-plugins` to the instance over
+SSH (repository secret `SSH_PRIVATE_KEY`, a dedicated deploy key for the `admin` user), where
+`scripts/remote-install.sh` moves them into the live WordPress tree with `www-data` ownership and
+flushes the cache. Pull requests only lint. Themes and plugins installed from wordpress.org are
+managed in WordPress itself and are never touched by this deploy.

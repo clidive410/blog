@@ -1,0 +1,51 @@
+name: deploy
+
+on:
+  pull_request:
+    paths: ["wp-content/**", "scripts/**", ".github/workflows/deploy.yml"]
+  push:
+    branches: [main]
+    paths: ["wp-content/**", "scripts/**", ".github/workflows/deploy.yml"]
+
+concurrency: deploy-blog
+
+env:
+  INSTANCE_IP: 18.132.215.72
+  SSH_USER: admin
+
+jobs:
+  lint:
+    name: PHP lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.4"
+      - name: php -l every file
+        run: |
+          set -e
+          find wp-content -name '*.php' -print0 | xargs -0 -n1 php -l > /dev/null
+          echo "all PHP files parse"
+
+  deploy:
+    name: deploy to the instance
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: SSH deploy key
+        uses: webfactory/ssh-agent@v0.9.0
+        with:
+          ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
+      - name: Trust the instance host key
+        run: mkdir -p ~/.ssh && ssh-keyscan -H "$INSTANCE_IP" >> ~/.ssh/known_hosts 2>/dev/null
+      - name: Sync to staging on the instance
+        run: |
+          ssh "$SSH_USER@$INSTANCE_IP" 'mkdir -p /srv/clidive/staging/blog'
+          rsync -az --delete --exclude '.gitkeep' wp-content/themes/ "$SSH_USER@$INSTANCE_IP:/srv/clidive/staging/blog/themes/"
+          rsync -az --delete --exclude '.gitkeep' wp-content/mu-plugins/ "$SSH_USER@$INSTANCE_IP:/srv/clidive/staging/blog/mu-plugins/"
+          rsync -az scripts/remote-install.sh "$SSH_USER@$INSTANCE_IP:/srv/clidive/staging/blog/remote-install.sh"
+      - name: Install into WordPress and flush caches
+        run: ssh "$SSH_USER@$INSTANCE_IP" 'bash /srv/clidive/staging/blog/remote-install.sh'
