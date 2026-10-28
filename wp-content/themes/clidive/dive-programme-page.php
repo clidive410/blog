@@ -19,7 +19,7 @@ if (!defined('ABSPATH')) exit;
 <?php endif; ?>
 
 <?php if (!clidive_can_view_members_content()) { ?>
-	<div class="dive-programme-note"><b>Note:</b> Clidive Members should <a href="/login">login</a> to see full details
+	<div class="dive-programme-note"><b>Note:</b> Clidive Members should <a href="<?php echo esc_url( clidive_login_url() ); ?>">login</a> to see full details
 	</div>
 <?php } ?>
 

@@ -35,3 +35,8 @@ if ( ! function_exists( 'clidive_can_view_members_content' ) ) {
 		return is_user_logged_in();
 	}
 }
+if ( ! function_exists( 'clidive_login_url' ) ) {
+	function clidive_login_url( $return_to = '' ) {
+		return wp_login_url( $return_to );
+	}
+}

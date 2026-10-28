@@ -38,7 +38,7 @@ if ( !defined('ABSPATH')) exit;
 <?php endif; ?>
 
 <?php if (!clidive_can_view_members_content()) { ?>
-	<div class="dive-programme-note"><b>Note:</b> Clidive Members can <a href="/login">login</a> to see Contacts' email addresses at the bottom of the page.
+	<div class="dive-programme-note"><b>Note:</b> Clidive Members can <a href="<?php echo esc_url( clidive_login_url() ); ?>">login</a> to see Contacts' email addresses at the bottom of the page.
 	</div>
 <?php } ?>
 <?php if (clidive_can_view_members_content()) { ?>

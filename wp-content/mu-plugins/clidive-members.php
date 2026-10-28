@@ -26,10 +26,26 @@ function clidive_can_view_members_content(): bool {
 	return clidive_is_member() || is_user_logged_in();
 }
 
-/** The old WP-Members /login page now hands over to the portal. */
+/**
+ * Portal sign-in URL that returns the member to $return_to (default: the current page) afterwards.
+ * Only URLs on this site are passed on; the portal itself validates the host again.
+ */
+function clidive_login_url( string $return_to = '' ): string {
+	if ( '' === $return_to ) {
+		$return_to = home_url( add_query_arg( null, null ) );
+	}
+	$site = wp_parse_url( home_url( '/' ), PHP_URL_HOST );
+	if ( wp_parse_url( $return_to, PHP_URL_HOST ) !== $site ) {
+		$return_to = home_url( '/' );
+	}
+	return CLIDIVE_PORTAL_URL . '/login?next=' . rawurlencode( $return_to );
+}
+
+/** The old WP-Members /login page now hands over to the portal, returning to the page the visitor came from. */
 add_action( 'template_redirect', function () {
 	if ( is_page( 'login' ) && ! is_user_logged_in() ) {
-		wp_redirect( CLIDIVE_PORTAL_URL . '/login', 302 );
+		$back = wp_get_referer();
+		wp_redirect( clidive_login_url( $back ? $back : home_url( '/' ) ), 302 );
 		exit;
 	}
 } );
