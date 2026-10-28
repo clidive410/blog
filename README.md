@@ -8,7 +8,7 @@ plugins. Hosting, deployment and backups are in [`infra`](https://github.com/cli
 wp-content/
   themes/       child theme for the site
   plugins/      custom plugins written for Clidive
-  mu-plugins/   must-use plugins (always active)
+  mu-plugins/   must-use plugins (always active): clidive-smtp.php (SES mail via env/secrets)
 ```
 
 Third-party themes and plugins are installed and updated from the WordPress admin, not committed
