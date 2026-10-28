@@ -57,7 +57,7 @@ if ( !defined('ABSPATH')) exit;
 	<?=$contact_entry['club_contact_fname'];?>
 	<?php if ( clidive_can_view_members_content() ) { ?>
 		<?=$contact_entry['club_contact_sname'];?>
-	<? }?>
+	<?php }?>
 	</div>
 	<div>
 	<?=$contact_entry['club_contact_role'];?>
@@ -75,7 +75,7 @@ if ( !defined('ABSPATH')) exit;
 
 <?php if ( clidive_can_view_members_content() ) { ?>
 	<div class="contact_entry_email">	<a href="mailto:<?=$contact_entry['club_contact_email'];?>"> <?=$contact_entry['club_contact_email'];?> </a> <br/> </div>
-<? }?>
+<?php }?>
 </p></div>
 <!-- End of Contact Entry -->
 

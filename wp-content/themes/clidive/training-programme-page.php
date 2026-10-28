@@ -98,6 +98,6 @@ if ( !defined('ABSPATH')) exit;
 
 			</div>
 
-<? } ?>
+<?php } ?>
 
 <?php get_footer(); ?>

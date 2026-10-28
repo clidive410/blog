@@ -117,7 +117,7 @@ if (!defined('ABSPATH')) exit;
 							<p><span>Spaces: </span><?= $trip_entry['spaces']; ?></p>
 							<p><span>Cost (Deposit): </span>£<?= $trip_entry['cost']; ?> (£<?= $trip_entry['deposit']; ?>)</p>
 							<p><span>Deposit Code: </span><?= $trip_entry['code']; ?></p>
-						<? } ?>
+						<?php } ?>
 						<p><span>Dive Manager: </span><?= $trip_entry['dm']; ?></p>
 						<p><span>Details: </span><?= $trip_entry['details']; ?></p>
 					</td>
@@ -161,6 +161,6 @@ if (!defined('ABSPATH')) exit;
 		<?php endwhile; ?>
 	<?php endif; ?>
 	<!-- end of #content -->
-<? } ?>
+<?php } ?>
 
 <?php get_footer(); ?>
