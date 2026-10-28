@@ -17,11 +17,11 @@ if ( !defined('ABSPATH')) exit;
 	<?php echo responsive_breadcrumb_lists(); ?>
 <?php endif; ?>
 
-<?php if ( is_user_logged_in() ) { } else { ?>
+<?php if ( clidive_can_view_members_content() ) { } else { ?>
 	<div class="resources-note">Note: Current Members should login to gain access to this area</div>
 <?php } ?>
 
-<?php if ( is_user_logged_in() ) {?>
+<?php if ( clidive_can_view_members_content() ) {?>
 <!--WP CMS Content -->
 <div id="resources-info">
 <?php if (have_posts()) : ?>

@@ -24,7 +24,7 @@ if ( !defined('ABSPATH')) exit;
 ?>
 
 <!-- Place notice for non-logged in users -->
-<?php if ( is_user_logged_in() ) { } else { ?>
+<?php if ( clidive_can_view_members_content() ) { } else { ?>
 	<div class="dive-programme-note">Members can <a href="/login">login</a> to see our committee's contact details. If you are not a member you can contact us <a href="<?php echo esc_url( home_url( '/contact/' ) ); ?>">here</a></div>
 <?php } ?>
 
@@ -55,7 +55,7 @@ if ( !defined('ABSPATH')) exit;
 <div class="contact_entry"> <p>
 	<div class="contact_entry_name">	
 	<?=$contact_entry['club_contact_fname'];?>
-	<? if ( is_user_logged_in() ) { ?>
+	<?php if ( clidive_can_view_members_content() ) { ?>
 		<?=$contact_entry['club_contact_sname'];?>
 	<? }?>
 	</div>
@@ -73,7 +73,7 @@ if ( !defined('ABSPATH')) exit;
 	<?=$contact_entry['club_contact_bio'];?>
 	</div>
 
-<? if ( is_user_logged_in() ) { ?>
+<?php if ( clidive_can_view_members_content() ) { ?>
 	<div class="contact_entry_email">	<a href="mailto:<?=$contact_entry['club_contact_email'];?>"> <?=$contact_entry['club_contact_email'];?> </a> <br/> </div>
 <? }?>
 </p></div>

@@ -75,7 +75,7 @@ if (!defined('ABSPATH')) exit;
             }
         }
 
-        if (is_user_logged_in()) {
+        if (clidive_can_view_members_content()) {
             wp_nav_menu(array('menu' => 'members'));
             menu_or_mobile_button('loggedin');
         } else {

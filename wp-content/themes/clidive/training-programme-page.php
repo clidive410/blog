@@ -37,11 +37,11 @@ if ( !defined('ABSPATH')) exit;
     <?php endwhile; ?>   
 <?php endif; ?>
 
-<?php if (!is_user_logged_in()) { ?>
+<?php if (!clidive_can_view_members_content()) { ?>
 	<div class="dive-programme-note"><b>Note:</b> Clidive Members can <a href="/login">login</a> to see Contacts' email addresses at the bottom of the page.
 	</div>
 <?php } ?>
-<?php if (is_user_logged_in()) { ?>
+<?php if (clidive_can_view_members_content()) { ?>
 	<div >If you have ideas for other training courses or a more general training query contact either the Training Officer for diver grade training, or the Skills Development Officer for skills development courses. All contact details are at the bottom of the page.
 	</div>
 <?php } ?>
@@ -74,7 +74,7 @@ if ( !defined('ABSPATH')) exit;
 </div>
 
 
-<?php if (is_user_logged_in()) { ?>
+<?php if (clidive_can_view_members_content()) { ?>
 	<!--WP CMS Content -->
 	
 

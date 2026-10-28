@@ -18,7 +18,7 @@ if (!defined('ABSPATH')) exit;
 	<?php echo responsive_breadcrumb_lists(); ?>
 <?php endif; ?>
 
-<?php if (!is_user_logged_in()) { ?>
+<?php if (!clidive_can_view_members_content()) { ?>
 	<div class="dive-programme-note"><b>Note:</b> Clidive Members should <a href="/login">login</a> to see full details
 	</div>
 <?php } ?>
@@ -79,11 +79,11 @@ if (!defined('ABSPATH')) exit;
 				<td>Location</td>
 				<td>Dive Type</td>
 				<td class="dive-programme-grade">Grade</td>
-				<?php if ( is_user_logged_in() ) { ?>
+				<?php if ( clidive_can_view_members_content() ) { ?>
 					<td class="dive-programme-spaces">Spaces</td>
 					<td>Cost (Deposit)</td>
 					<td>Deposit Code</td>
-				<?}?>
+				<?php } ?>
 				<td>DM</td>
 			</tr>
 			<?php foreach($dive_programme as $trip_entry) {?>
@@ -93,7 +93,7 @@ if (!defined('ABSPATH')) exit;
 					<td><?=$trip_entry['location'];?></td>
 					<td><?=$trip_entry['divetype'];?></td>
 					<td><?=$trip_entry['grade'];?></td>
-					<?php if ( is_user_logged_in() ) { ?>
+					<?php if ( clidive_can_view_members_content() ) { ?>
 						<td><?=$trip_entry['spaces'];?></td>
 						<td>£<?=$trip_entry['cost'];?> (£<?=$trip_entry['deposit'];?>)</td>
 						<td style="font-family: 'Courier New', Courier, monospace;"><?=$trip_entry['code'];?></td>
@@ -113,7 +113,7 @@ if (!defined('ABSPATH')) exit;
 							 <?= $trip_entry['location']; ?></p>
 						<p><span>Dive Type: </span> <?= $trip_entry['divetype']; ?></p>
 						<p><span>Grade: </span><?= $trip_entry['grade']; ?></p>
-						<?php if (is_user_logged_in()) { ?>
+						<?php if (clidive_can_view_members_content()) { ?>
 							<p><span>Spaces: </span><?= $trip_entry['spaces']; ?></p>
 							<p><span>Cost (Deposit): </span>£<?= $trip_entry['cost']; ?> (£<?= $trip_entry['deposit']; ?>)</p>
 							<p><span>Deposit Code: </span><?= $trip_entry['code']; ?></p>
@@ -127,7 +127,7 @@ if (!defined('ABSPATH')) exit;
 		</table>
 	</div>
 
-<?php if (is_user_logged_in()) { ?>
+<?php if (clidive_can_view_members_content()) { ?>
 	<!--WP CMS Content -->
 	<div id="dive-programme-info" class="grid col-380">
 	<?php if (have_posts()) : ?>

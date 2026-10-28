@@ -28,3 +28,10 @@ if ( ! function_exists( 'is_tablet' ) ) {
 		return false;
 	}
 }
+
+/** Fallback when the clidive-members mu-plugin is not installed: editors only. */
+if ( ! function_exists( 'clidive_can_view_members_content' ) ) {
+	function clidive_can_view_members_content() {
+		return is_user_logged_in();
+	}
+}
