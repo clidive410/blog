@@ -16,7 +16,7 @@ require ( get_template_directory() . '/includes/version.php' );
 
 /**
  * Compatibility shims for the retired Mobble plugin (removed from wordpress.org).
- * The theme only needs a mobile/tablet distinction for menu and slider sizes.
+ * The theme only needs a mobile/tablet distinction for the home page slider image sizes.
  */
 if ( ! function_exists( 'is_mobile' ) ) {
 	function is_mobile() {
@@ -28,6 +28,12 @@ if ( ! function_exists( 'is_tablet' ) ) {
 		return false;
 	}
 }
+
+/** Header navigation toggle (hamburger on narrow screens); no dependencies, loaded in <head>. */
+add_action( 'wp_enqueue_scripts', function () {
+	$file = '/js/clidive-nav.js';
+	wp_enqueue_script( 'clidive-nav', get_template_directory_uri() . $file, array(), (string) filemtime( get_template_directory() . $file ), false );
+} );
 
 /** Fallbacks when the clidive-members mu-plugin is not installed: editors only, no member notes. */
 if ( ! function_exists( 'clidive_can_view_members_content' ) ) {

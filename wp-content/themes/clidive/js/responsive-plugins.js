@@ -16,11 +16,6 @@ jQuery(document).ready(function(){
 // Selectors are comma separated, just like CSS
 // Note: This will be the quickest way to add your own custom vendor as well as test your player's compatibility with FitVids.
 
-// Responsive Menu (TinyNav)
-jQuery(".menu").tinyNav({
-    active: 'current_page_item', // Set the "active" class
-	label: '', // String: Sets the <label> text for the <select> (if not set, no label will be added)
-    header: '' // String: Specify text for "header" and show header instead of the active item
-});
+// The header menu toggle is js/clidive-nav.js (TinyNav select menus removed).
 
 MicroModal.init();
