@@ -104,7 +104,7 @@ if (!function_exists('responsive_setup')):
 			
 		add_theme_support('custom-header', array (
 	        // Header image default
-	       'default-image'			=> get_template_directory_uri() . '/images/default-logo.png',
+	       'default-image'			=> get_template_directory_uri() . '/images/clidive-logo.png',
 	        // Header text display default
 	       'header-text'			=> false,
 	        // Header image flex width
@@ -429,7 +429,7 @@ function responsive_breadcrumb_lists () {
 			// except for Modernizr which enables HTML5 elements & feature detects.
 			wp_enqueue_script('modernizr', get_template_directory_uri() . '/js/responsive-modernizr.js', array('jquery'), '2.6.1', false);
             wp_enqueue_script('responsive-scripts', get_template_directory_uri() . '/js/responsive-scripts.js', array('jquery'), '1.2.1', true);
-			wp_enqueue_script('responsive-plugins', get_template_directory_uri() . '/js/responsive-plugins.js', array('jquery'), '1.1.1', true);
+			wp_enqueue_script('responsive-plugins', get_template_directory_uri() . '/js/responsive-plugins.js', array('jquery'), '1.1.2', true);
         }
 
     }

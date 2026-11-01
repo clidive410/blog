@@ -64,24 +64,21 @@ if (!defined('ABSPATH')) exit;
             <a href="<?php echo home_url('/'); ?>"><img src="<?php header_image(); ?>" alt="<?php bloginfo('name'); ?>" /></a>
         </div>
                
-        <?php
-        function menu_or_mobile_button($name) {
-            if (is_mobile()) {
-                $menu_item = array_shift(array_values(wp_get_nav_menu_items($name)));
-                print('<form method="post" action="' . $menu_item->url . '"><input type="submit" style="width:100%" value="' . $menu_item->title . '"/></form>');
-                //wp_nav_menu(array('menu' => $name));
-            } else {
-                wp_nav_menu(array('menu' => $name));
-            }
-        }
+        <button type="button" class="menu-toggle" aria-controls="site-navigation" aria-expanded="false">
+            <span class="menu-toggle-icon" aria-hidden="true"></span>
+            <span class="screen-reader-text">Menu</span>
+        </button>
 
+        <nav id="site-navigation" class="site-navigation" aria-label="Main">
+        <?php
         if (clidive_can_view_members_content()) {
             wp_nav_menu(array('menu' => 'members'));
         } else {
             wp_nav_menu(array('menu' => 'public'));
         }
-        menu_or_mobile_button(is_user_logged_in() ? 'loggedin' : 'loggedout');
+        wp_nav_menu(array('menu' => is_user_logged_in() ? 'loggedin' : 'loggedout'));
         ?>
+        </nav>
         <?php get_sidebar('top'); ?>
     </div><!-- end of #header -->
     <?php responsive_header_end(); // after header hook ?>

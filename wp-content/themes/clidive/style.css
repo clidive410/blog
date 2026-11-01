@@ -2759,49 +2759,12 @@ BDO[DIR="rtl"] {
         text-align: center;
     }
 	
-    .js .menu,
-	.js .sub-header-menu {
-		display: none;
-	}
-	.menu-public-container, .menu-members-container {
-		width: 180px;
-	}
-	.menu-loggedout-container, .menu-loggedin-container {
-		width: 100px;
-		padding-right: 2px;
-	}
 	.top-menu, 
 	.footer-menu li {
 	    float: none;
         font-size: 11px;
 	    text-align: center;
     }
-	
-	.tinynav { 
-	    display: block;
-		margin: 0 auto;
-		width: 100%;
-	}
-	
-	.tinynav {
-		-moz-appearance: none !important;
-		-webkit-appearance: none !important;
-		appearance: none !important;
-		background: #fff url(images/bg-select.png) no-repeat right;
-		border: 1px solid #ccc;
-        font-size: 12px;
-		overflow: hidden;
-		padding: 0.5em 1em 0.5em 0.75em;
-	}
-	
-	.ie7 .tinynav,
-	.ie8 .tinynav {
-		padding-right: 10px;
-	}
-	
-	.ie9 .tinynav  {
-		padding-right: 8px;
-	}
 	
     #author-meta {
         padding: 20px;
@@ -2824,12 +2787,6 @@ BDO[DIR="rtl"] {
 	}
 	#header {
 		height: auto;
-	}
-	.menu-public-container, .menu-members-container, .menu-loggedout-container, .menu-loggedin-container {
-		left: 0;
-		float: none;
-		width: 100%;
-		padding-right: 0;
 	}
 }
 
@@ -2947,3 +2904,231 @@ BDO[DIR="rtl"] {
 
 #wpmem_login #pwd, #wpmem_login #log { padding: 0 8px; }
 #wpmem_login label { clear: both; }
+/* =Header navigation: hamburger menu on narrow screens (js/clidive-nav.js)
+   Wide screens keep the horizontal menu bar above. On narrow screens the menu
+   is a vertical list with every item (sub-menus expanded) and the LOGIN/LOGOUT
+   menu last; it is collapsed behind the icon button only once clidive-nav.js
+   has added the "nav-js" class, so without JavaScript it simply stays open.
+   920px: below that the members menu plus LOGIN/LOGOUT no longer fits on the
+   45px bar next to the logo.
+-------------------------------------------------------------- */
+.screen-reader-text {
+	position: absolute !important;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip: rect(0, 0, 0, 0);
+	white-space: nowrap;
+	border: 0;
+}
+
+.menu-toggle {
+	display: none;
+}
+
+@media screen and (max-width: 920px) {
+
+	#header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		height: auto;
+	}
+
+	#logo {
+		float: none;
+		position: static;
+		margin: 0;
+		line-height: 0;
+	}
+
+	#logo img {
+		display: block;
+		height: 56px;
+		width: auto;
+		max-width: 100%;
+	}
+
+	/* Icon-only button: three bars that turn into a yellow cross when open. */
+	.nav-js .menu-toggle {
+		display: block;
+		position: relative;
+		width: 48px;
+		height: 48px;
+		margin: 0 6px 0 auto;
+		padding: 0;
+		background: transparent;
+		border: 0;
+		border-radius: 4px;
+		box-shadow: none;
+		color: #fff;
+		cursor: pointer;
+		filter: none;
+		text-shadow: none;
+		-webkit-tap-highlight-color: transparent;
+	}
+
+	.menu-toggle[aria-expanded="true"] {
+		color: #FFFF00;
+	}
+
+	.menu-toggle:focus-visible,
+	.site-navigation a:focus-visible {
+		outline: 2px solid #FFFF00;
+		outline-offset: -2px;
+	}
+
+	.menu-toggle-icon,
+	.menu-toggle-icon::before,
+	.menu-toggle-icon::after {
+		position: absolute;
+		width: 24px;
+		height: 2px;
+		border-radius: 1px;
+		background: currentColor;
+		transition: transform 0.2s ease, opacity 0.2s ease;
+	}
+
+	.menu-toggle-icon {
+		top: 23px;
+		left: 12px;
+	}
+
+	.menu-toggle-icon::before,
+	.menu-toggle-icon::after {
+		content: '';
+		left: 0;
+	}
+
+	.menu-toggle-icon::before { top: -7px; }
+	.menu-toggle-icon::after  { top: 7px; }
+
+	.menu-toggle[aria-expanded="true"] .menu-toggle-icon { background: transparent; }
+	.menu-toggle[aria-expanded="true"] .menu-toggle-icon::before { transform: translateY(7px) rotate(45deg); }
+	.menu-toggle[aria-expanded="true"] .menu-toggle-icon::after  { transform: translateY(-7px) rotate(-45deg); }
+
+	/* The menu panel: full width under the logo. */
+	.site-navigation {
+		flex: 0 0 100%;
+		width: 100%;
+		padding: 4px 0 8px;
+		border-top: 1px solid #262626;
+	}
+
+	.nav-js .site-navigation {
+		display: none;
+	}
+
+	.nav-js .site-navigation.is-open {
+		display: block;
+	}
+
+	.site-navigation .menu-public-container,
+	.site-navigation .menu-members-container,
+	.site-navigation .menu-loggedin-container,
+	.site-navigation .menu-loggedout-container {
+		float: none;
+		position: static;
+		left: auto;
+		width: auto;
+		padding: 0;
+	}
+
+	.site-navigation .menu li,
+	.site-navigation .menu li li {
+		float: none;
+		margin: 0;
+		border: 0;
+		background: transparent;
+		text-align: left;
+	}
+
+	.site-navigation .menu ul {
+		position: static;
+		visibility: visible;
+		min-width: 0;
+		padding-bottom: 6px;
+	}
+
+	.site-navigation .menu a,
+	.site-navigation .menu li li a {
+		height: auto;
+		padding: 11px 20px;
+		border: 0;
+		color: #fff;
+		font-size: 18px;
+		letter-spacing: 0.03em;
+		line-height: 1.25;
+		text-shadow: none;
+		white-space: normal;
+	}
+
+	.site-navigation .menu li li a {
+		padding: 7px 20px 7px 36px;
+		color: #a6a6a6;
+		font-size: 15px;
+		font-weight: 700;
+	}
+
+	.site-navigation .menu li li li a {
+		padding-left: 52px;
+	}
+
+	.site-navigation .menu > li + li {
+		border-top: 1px solid #1f1f1f;
+	}
+
+	.site-navigation .menu a:hover,
+	.site-navigation .menu li li a:hover {
+		background: #1a1a1a !important;
+		color: #FFFF00;
+	}
+
+	.site-navigation .menu .current_page_item > a,
+	.site-navigation .menu .current-menu-item > a {
+		background: transparent !important;
+		box-shadow: inset 3px 0 0 #FFFF00;
+		color: #FFFF00;
+	}
+
+	/* LOGIN / LOGOUT: set apart at the end of the panel. */
+	.site-navigation .menu-loggedin-container,
+	.site-navigation .menu-loggedout-container {
+		margin: 8px 20px 4px;
+		padding-top: 12px;
+		border-top: 1px solid #333;
+	}
+
+	.site-navigation .menu-loggedin-container .menu a,
+	.site-navigation .menu-loggedout-container .menu a {
+		display: inline-block;
+		padding: 8px 18px;
+		border: 1px solid #FFFF00;
+		border-radius: 4px;
+		color: #FFFF00;
+		font-size: 16px;
+	}
+
+	.site-navigation .menu-loggedin-container .menu a:hover,
+	.site-navigation .menu-loggedout-container .menu a:hover {
+		background: #FFFF00 !important;
+		color: #000;
+	}
+}
+
+@media screen and (max-width: 920px) and (hover: hover) {
+	.menu-toggle:hover {
+		color: #FFFF00;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.menu-toggle-icon,
+	.menu-toggle-icon::before,
+	.menu-toggle-icon::after {
+		transition: none;
+	}
+}
