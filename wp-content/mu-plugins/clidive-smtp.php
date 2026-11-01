@@ -30,6 +30,7 @@ add_action( 'phpmailer_init', function ( $phpmailer ) {
 	$phpmailer->Port       = (int) clidive_env( 'SMTP_PORT', '587' );
 	$phpmailer->SMTPSecure = 'tls';
 	$phpmailer->SMTPAuth   = true;
+	$phpmailer->AuthType   = 'LOGIN'; // relays such as Brevo advertise CRAM-MD5 but SMTP keys only work with LOGIN/PLAIN
 	$phpmailer->Username   = $user;
 	$phpmailer->Password   = $pass;
 	$phpmailer->Timeout    = 15;
