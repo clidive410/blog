@@ -1,0 +1,56 @@
+# Local WordPress for trying the theme and mu-plugins from this repo. Never deployed.
+# Usage: see "Testing locally" in ../README.md.
+name: clidive-blog-dev
+
+x-wp-env: &wp-env
+  WORDPRESS_DB_HOST: db
+  WORDPRESS_DB_USER: wordpress
+  WORDPRESS_DB_PASSWORD: wordpress
+  WORDPRESS_DB_NAME: wordpress
+  # PHP notices go to the container log (docker compose -f dev/compose.yaml logs -f wordpress),
+  # not into the page.
+  WORDPRESS_DEBUG: "1"
+  WORDPRESS_CONFIG_EXTRA: |
+    define( 'WP_DEBUG_DISPLAY', false );
+    define( 'WP_DEBUG_LOG', '/dev/stderr' );
+
+x-wp-volumes: &wp-volumes
+  - wordpress:/var/www/html
+  - ../wp-content/themes/clidive:/var/www/html/wp-content/themes/clidive
+  - ./mu-plugins:/var/www/html/wp-content/mu-plugins:ro
+  - ../wp-content/mu-plugins:/opt/clidive/mu-plugins:ro
+  - ./seed.sh:/opt/clidive/seed.sh:ro
+
+services:
+  db:
+    image: mariadb:11
+    environment:
+      MARIADB_RANDOM_ROOT_PASSWORD: "1"
+      MARIADB_DATABASE: wordpress
+      MARIADB_USER: wordpress
+      MARIADB_PASSWORD: wordpress
+    volumes:
+      - db:/var/lib/mysql
+
+  wordpress:
+    image: wordpress:7.1-php8.4-apache
+    depends_on: [db]
+    ports:
+      - "${WP_BIND:-127.0.0.1}:${WP_PORT:-8080}:80"
+    environment: *wp-env
+    volumes: *wp-volumes
+
+  # One-off WP-CLI container: docker compose -f dev/compose.yaml run --rm cli wp ...
+  cli:
+    image: wordpress:cli
+    profiles: [cli]
+    user: "33:33"
+    depends_on: [db]
+    environment:
+      <<: *wp-env
+      SITE_URL: "http://${WP_HOST:-localhost}:${WP_PORT:-8080}"
+    volumes: *wp-volumes
+
+volumes:
+  db: {}
+  wordpress: {}

@@ -12,11 +12,52 @@ wp-content/
                 clidive-smtp.php     mail through SMTP from env/secrets
                 clidive-sso.php      sign-in through the membership portal (OpenID Connect)
                 clidive-members.php  members-only gating used by the theme
+dev/            local WordPress in Docker for testing (never deployed)
+docs/           screenshots for pull requests
 ```
 
 Third-party themes and plugins are installed and updated from the WordPress admin, not committed
 here. Site content (posts, pages, media) lives in the database and uploads volume on the server
 and is covered by the backup script in `infra`.
+
+## Testing locally
+
+`dev/` runs a throwaway WordPress with Docker, using the theme and mu-plugins straight from this
+checkout (edit a file, reload the page). Nothing in `dev/` is deployed. You only need Docker with
+the Compose plugin; no access to the server or the production database.
+
+```sh
+docker compose -f dev/compose.yaml up -d                          # http://localhost:8080
+docker compose -f dev/compose.yaml run --rm cli sh /opt/clidive/seed.sh
+```
+
+The seed script installs WordPress, activates the `clidive` theme and creates placeholder pages,
+the four menus the header uses (`public`, `members`, `loggedin`, `loggedout`, with sub-menus three
+levels deep), a home page with a two-image slider, and an `admin` user whose password it prints at
+the end (set `WP_ADMIN_PASSWORD` to choose it). The header shows the club logo
+(`themes/clidive/images/clidive-logo.png`, the theme's default header image).
+
+- **Signed out** you get the `public` menu and LOGIN; sign in at `/wp-login.php` as `admin` to get
+  the `members` menu and LOGOUT. SSO is not configured locally, so `clidive-sso.php` leaves the
+  normal password login on.
+- **ACF** is not installed: `dev/mu-plugins/clidive-dev.php` provides a minimal `get_field()` so the
+  home page slider renders (slides come from the post meta `dev_slides`, attachment IDs).
+- **Phone layout:** open the browser's device toolbar at a phone width (for example 390 px). Below
+  920 px the header shows the logo and a menu button; the button opens the full menu, Escape closes
+  it. To check the no-JavaScript fallback, disable JavaScript in the dev tools: the menu is then
+  shown expanded under the logo.
+- **User-agent branches:** `home.php` still picks slider image sizes with `wp_is_mobile()`; enable
+  a phone user agent in the device toolbar (or `curl -A 'Mozilla/5.0 (iPhone ...) Mobile'`) to see them.
+- PHP warnings and notices go to `docker compose -f dev/compose.yaml logs -f wordpress`, not into
+  the page. Run WP-CLI with `docker compose -f dev/compose.yaml run --rm cli wp <command>`.
+- Lint like CI: `find wp-content -name '*.php' -print0 | xargs -0 -n1 php -l`.
+
+Other ports or hosts: `WP_PORT` (default `8080`), `WP_BIND` (default `127.0.0.1`; `0.0.0.0` to open
+the site from another device such as a phone on the same network) and `WP_HOST` (the host name in
+the site URL, default `localhost`), for example
+`WP_BIND=0.0.0.0 WP_HOST=mybox.local WP_PORT=8099 docker compose -f dev/compose.yaml up -d`; use
+the same variables for the seed command, since the site URL is fixed when WordPress is installed.
+Remove everything (containers, database, uploads) with `docker compose -f dev/compose.yaml down -v`.
 
 ## Deploying to the site
 
