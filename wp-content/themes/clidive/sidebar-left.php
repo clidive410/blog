@@ -26,7 +26,7 @@ if ( !defined('ABSPATH')) exit;
             
                 <div class="widget-title"><?php _e('In Archive', 'responsive'); ?></div>
 					<ul>
-						<?php wp_get_archives( array( 'type' => 'monthly' ) ); ?>
+						<?php clidive_archive_years(); ?>
 					</ul>
 
             </div><!-- end of .widget-wrapper -->

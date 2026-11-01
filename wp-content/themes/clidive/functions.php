@@ -51,3 +51,41 @@ if ( ! function_exists( 'clidive_login_url' ) ) {
 		return wp_login_url( $return_to );
 	}
 }
+
+/**
+ * Sidebar archive list: <li> items grouped by year, newest first, each year collapsible.
+ * The latest year is always open, and so is the year being viewed. Must be printed inside a <ul>.
+ */
+function clidive_archive_years() {
+	global $wpdb, $wp_locale;
+
+	$rows = $wpdb->get_results(
+		"SELECT DISTINCT YEAR(post_date) AS y, MONTH(post_date) AS m FROM $wpdb->posts
+		WHERE post_type = 'post' AND post_status = 'publish' ORDER BY y DESC, m DESC"
+	);
+	if ( ! $rows ) {
+		return;
+	}
+
+	$years = array();
+	foreach ( $rows as $row ) {
+		$years[ (int) $row->y ][] = (int) $row->m;
+	}
+
+	$viewing = 0;
+	if ( is_singular( 'post' ) ) {
+		$viewing = (int) get_the_date( 'Y', get_queried_object_id() );
+	} elseif ( is_date() ) {
+		$viewing = (int) get_query_var( 'year' );
+	}
+	$latest = array_key_first( $years );
+
+	foreach ( $years as $year => $months ) {
+		$open = $year === $latest || $year === $viewing;
+		printf( '<li class="archive-year"><details%s><summary>%d</summary><ul>', $open ? ' open' : '', $year );
+		foreach ( $months as $month ) {
+			printf( '<li><a href="%s">%s</a></li>', esc_url( get_month_link( $year, $month ) ), esc_html( $wp_locale->get_month( $month ) ) );
+		}
+		echo '</ul></details></li>';
+	}
+}
