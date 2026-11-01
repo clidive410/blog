@@ -1,34 +1,43 @@
 <?php
 /**
  * Plugin Name: Clidive Members
- * Description: Recognises signed-in club members from the headers Caddy adds after forward_auth to the membership portal (X-Clidive-Member, X-Clidive-Member-Status, X-Clidive-Member-Id), and sends /login to the portal. Managed in the clidive410/blog repo.
- * Version: 1.0
+ * Description: Members-only content gating for the theme. A visitor is a member when they signed in through the membership portal (clidive-sso.php) and the portal reported an active membership; WordPress editors and administrators see members content too. /login starts the portal sign-in. Managed in the clidive410/blog repo.
+ * Version: 2.0
  */
 
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-const CLIDIVE_PORTAL_URL = 'https://members.clidive.org';
-
-/** True when the visitor carries a valid membership-portal session (set by Caddy, never by the client). */
-function clidive_is_member(): bool {
-	return isset( $_SERVER['HTTP_X_CLIDIVE_MEMBER'] ) && '1' === $_SERVER['HTTP_X_CLIDIVE_MEMBER'];
+/** The membership portal (the OpenID Connect issuer). */
+function clidive_portal_url(): string {
+	$issuer = rtrim( (string) getenv( 'OIDC_ISSUER' ), '/' );
+	return '' !== $issuer ? $issuer : 'https://members.clidive.org';
 }
 
-/** 'active', 'expired', or '' when not a member. */
+/** 'active', 'expired' or 'none' as reported by the portal at the last sign-in; '' when not signed in. */
 function clidive_member_status(): string {
-	return clidive_is_member() ? (string) ( $_SERVER['HTTP_X_CLIDIVE_MEMBER_STATUS'] ?? '' ) : '';
+	if ( ! is_user_logged_in() ) {
+		return '';
+	}
+	$status = get_user_meta( get_current_user_id(), 'clidive_membership_status', true );
+	return is_string( $status ) && '' !== $status ? $status : 'none';
 }
 
-/** Members-only content is visible to portal members and to WordPress editors/admins. */
+/** True when the signed-in user is a club member with an active membership. */
+function clidive_is_member(): bool {
+	return 'active' === clidive_member_status();
+}
+
+/** Members-only content is visible to active members and to WordPress editors/admins. */
 function clidive_can_view_members_content(): bool {
-	return clidive_is_member() || is_user_logged_in();
+	return clidive_is_member() || current_user_can( 'edit_posts' );
 }
 
 /**
- * Portal sign-in URL that returns the member to $return_to (default: the current page) afterwards.
- * Only URLs on this site are passed on; the portal itself validates the host again.
+ * Sign-in URL that returns the visitor to $return_to (default: the current page) afterwards.
+ * It goes through wp-login.php?force_redirect=1, where the OpenID Connect plugin creates the
+ * state and sends the browser to the portal. Only URLs on this site are passed on.
  */
 function clidive_login_url( string $return_to = '' ): string {
 	if ( '' === $return_to ) {
@@ -38,21 +47,51 @@ function clidive_login_url( string $return_to = '' ): string {
 	if ( wp_parse_url( $return_to, PHP_URL_HOST ) !== $site ) {
 		$return_to = home_url( '/' );
 	}
-	return CLIDIVE_PORTAL_URL . '/login?next=' . rawurlencode( $return_to );
+	return add_query_arg(
+		array(
+			'redirect_to'    => rawurlencode( $return_to ),
+			'force_redirect' => '1',
+		),
+		site_url( 'wp-login.php', 'login' )
+	);
 }
 
-/** The old WP-Members /login page now hands over to the portal, returning to the page the visitor came from. */
+/**
+ * The note shown where the "members should login" note would be, for a signed-in user who
+ * cannot see members content (expired, or no membership on the portal account). '' otherwise.
+ */
+function clidive_inactive_member_note(): string {
+	if ( ! is_user_logged_in() || clidive_can_view_members_content() ) {
+		return '';
+	}
+	$portal = esc_url( clidive_portal_url() . '/' );
+	if ( 'expired' === clidive_member_status() ) {
+		return '<b>Note:</b> Your membership has expired, so members-only details are hidden. You can renew through the <a href="' . $portal . '">membership portal</a>.';
+	}
+	return '<b>Note:</b> Your account has no current club membership, so members-only details are hidden. See the <a href="' . $portal . '">membership portal</a>.';
+}
+
+/**
+ * The old WP-Members /login page starts the portal sign-in and returns to the page the visitor
+ * came from (or to ?redirect_to=). WP-Members actions on that page (?a=logout) are left alone.
+ */
 add_action( 'template_redirect', function () {
-	if ( is_page( 'login' ) && ! is_user_logged_in() ) {
-		$back = wp_get_referer();
-		wp_redirect( clidive_login_url( $back ? $back : home_url( '/' ) ), 302 );
+	if ( ! is_page( 'login' ) || isset( $_REQUEST['a'] ) ) {
+		return;
+	}
+	$back = isset( $_GET['redirect_to'] ) ? esc_url_raw( wp_unslash( $_GET['redirect_to'] ) ) : wp_get_referer();
+	$back = $back ? $back : home_url( '/' );
+	if ( is_user_logged_in() ) {
+		wp_safe_redirect( wp_validate_redirect( $back, home_url( '/' ) ), 302 );
 		exit;
 	}
+	wp_redirect( clidive_login_url( $back ), 302 );
+	exit;
 } );
 
-/** Make member pages uncacheable by intermediaries, since content varies by session. */
+/** Pages for signed-in users vary by user: keep them out of shared caches. */
 add_action( 'send_headers', function () {
-	if ( clidive_is_member() ) {
+	if ( is_user_logged_in() ) {
 		header( 'Cache-Control: private, no-store' );
 	}
 } );

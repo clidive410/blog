@@ -24,7 +24,9 @@ if ( !defined('ABSPATH')) exit;
 ?>
 
 <!-- Place notice for non-logged in users -->
-<?php if ( clidive_can_view_members_content() ) { } else { ?>
+<?php if ( clidive_inactive_member_note() ) { ?>
+	<div class="dive-programme-note"><?php echo clidive_inactive_member_note(); ?></div>
+<?php } elseif ( clidive_can_view_members_content() ) { } else { ?>
 	<div class="dive-programme-note">Members can <a href="<?php echo esc_url( clidive_login_url() ); ?>">login</a> to see our committee's contact details. If you are not a member you can contact us <a href="<?php echo esc_url( home_url( '/contact/' ) ); ?>">here</a></div>
 <?php } ?>
 

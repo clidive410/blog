@@ -18,7 +18,9 @@ if (!defined('ABSPATH')) exit;
 	<?php echo responsive_breadcrumb_lists(); ?>
 <?php endif; ?>
 
-<?php if (!clidive_can_view_members_content()) { ?>
+<?php if ( clidive_inactive_member_note() ) { ?>
+	<div class="dive-programme-note"><?php echo clidive_inactive_member_note(); ?></div>
+<?php } elseif (!clidive_can_view_members_content()) { ?>
 	<div class="dive-programme-note"><b>Note:</b> Clidive Members should <a href="<?php echo esc_url( clidive_login_url() ); ?>">login</a> to see full details
 	</div>
 <?php } ?>
