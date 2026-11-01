@@ -17,7 +17,9 @@ if ( !defined('ABSPATH')) exit;
 	<?php echo responsive_breadcrumb_lists(); ?>
 <?php endif; ?>
 
-<?php if ( clidive_can_view_members_content() ) { } else { ?>
+<?php if ( clidive_inactive_member_note() ) { ?>
+	<div class="resources-note"><?php echo clidive_inactive_member_note(); ?></div>
+<?php } elseif ( clidive_can_view_members_content() ) { } else { ?>
 	<div class="resources-note">Note: Current Members should login to gain access to this area</div>
 <?php } ?>
 

@@ -8,7 +8,10 @@ plugins. Hosting, deployment and backups are in [`infra`](https://github.com/cli
 wp-content/
   themes/       child theme for the site
   plugins/      custom plugins written for Clidive
-  mu-plugins/   must-use plugins (always active): clidive-smtp.php (SES mail via env/secrets)
+  mu-plugins/   must-use plugins (always active):
+                clidive-smtp.php     mail through SMTP from env/secrets
+                clidive-sso.php      sign-in through the membership portal (OpenID Connect)
+                clidive-members.php  members-only gating used by the theme
 ```
 
 Third-party themes and plugins are installed and updated from the WordPress admin, not committed
@@ -21,5 +24,79 @@ Every push to `main` that touches `wp-content/` runs `.github/workflows/deploy.y
 file, then an rsync of `wp-content/themes/clidive` and `wp-content/mu-plugins` to the instance over
 SSH (repository secret `SSH_PRIVATE_KEY`, a dedicated deploy key for the `admin` user), where
 `scripts/remote-install.sh` moves them into the live WordPress tree with `www-data` ownership and
-flushes the cache. Pull requests only lint. Themes and plugins installed from wordpress.org are
+flushes the cache. Pull requests only lint. The same script installs and activates the
+[OpenID Connect Generic Client](https://wordpress.org/plugins/daggerhart-openid-connect-generic/)
+plugin at the version pinned in `scripts/remote-install.sh` (auto-updates off, because
+`clidive-sso.php` relies on its hooks). Other themes and plugins installed from wordpress.org are
 managed in WordPress itself and are never touched by this deploy.
+
+## Sign-in (single sign-on with the membership portal)
+
+Nobody signs in to WordPress with a password. The membership portal (`members.clidive.org`) is the
+OpenID Connect provider and the source of truth; WordPress keeps minimal users.
+
+**How it works.** The header LOGIN link, the "login" links in the page notes and `/login/` go to
+`wp-login.php?force_redirect=1&redirect_to=<page>`, where the plugin sends the browser to
+`<issuer>/oauth/authorize` (authorization code, PKCE S256, `state` and `nonce`). The member signs in
+at the portal (email link or password) and comes back to
+`/wp-admin/admin-ajax.php?action=openid-connect-authorize`; the plugin exchanges the code, checks the
+ID token against the portal's JWKS, reads `/oauth/userinfo`, signs the user in and returns to the
+page. `wp-login.php` shows only a "Sign in with Clidive" button. Logout (the LOGOUT menu item or
+`wp-login.php?action=logout`) also ends the portal session through `<issuer>/oauth/end_session`,
+which returns to the site home.
+
+**Configuration** comes only from the WordPress container's environment (set by `infra`):
+`OIDC_ISSUER` (`https://members.clidive.org`), `OIDC_CLIENT_ID` (`clidive-wordpress`) and
+`OIDC_CLIENT_SECRET_FILE` (`/run/secrets/oidc_wordpress_secret`; `OIDC_CLIENT_SECRET` is accepted
+instead). `clidive-sso.php` applies them through the plugin's `openid-connect-generic-settings`
+filter, so anything saved on the plugin's settings page is ignored. Endpoints are the issuer plus
+`/oauth/authorize`, `/oauth/token`, `/oauth/userinfo`, `/oauth/jwks` and `/oauth/end_session`; scopes
+`openid email profile clidive offline_access`; users are identified by `email` (existing accounts
+with the same email are linked) and created when missing. The redirect URI registered at the portal
+is `https://<site host>/wp-admin/admin-ajax.php?action=openid-connect-authorize`. The plugin itself
+sends neither PKCE nor a nonce, so `clidive-sso.php` adds both through its hooks (the verifier and
+nonce are kept with the plugin's state for 30 minutes, long enough for an email-link sign-in).
+Without that configuration or without the plugin, WordPress falls back to its normal password login.
+
+**Users and roles**, set again at every sign-in from the `roles` claim:
+
+| Portal roles contain | WordPress role |
+|----------------------|----------------|
+| `admin`              | `administrator` |
+| `editor`             | `editor` |
+| anything else        | `clidive_member` (custom role, `read` only) |
+
+The portal only puts `admin`/`editor` in the claim after a *password* sign-in at the portal; after
+an email-link sign-in a committee member is a `clidive_member` until they next sign in with their
+portal password. User meta: `clidive_member_id`, `clidive_membership_status`
+(`active|expired|none`), `clidive_roles` (JSON) and `clidive_last_sso` (timestamp). No other claims are
+stored (no first/last name; the plugin's copies of the last claims are cut down to `iss`/`sub`). New
+users and existing users taken over by SSO get a random, never-disclosed password. Members do not
+get the toolbar or the dashboard.
+
+**Members content** (`clidive_can_view_members_content()`) is shown to users whose
+`clidive_membership_status` is `active` and to anyone who can `edit_posts` (editors, admins). Members
+whose membership expired can sign in; they see the public pages with a short "your membership has
+expired" note. A daily WP-Cron job (`clidive_sso_housekeeping`) sets the status to `none` for
+`clidive_member` users who have not signed in for 400 days. Nothing is ever deleted automatically.
+
+**Turned off:** password sign-in (`wp-login.php` POST, WP-Members forms, XML-RPC), password reset,
+registration and application passwords. WP-CLI and cron are not affected.
+
+**Break-glass** (portal down, or an administrator locked out) is WP-CLI on the instance:
+
+```sh
+/srv/clidive/wp.sh user create rescue you@example.org --role=administrator   # prints a password
+/srv/clidive/wp.sh user update <user> --user_pass='<new password>'
+/srv/clidive/wp.sh user set-role <user> administrator
+```
+
+Password sign-in stays refused while SSO is configured, so to use such a password temporarily remove
+`clidive-sso.php` from `wp-content/mu-plugins` on the instance (the next deploy puts it back), or fix
+the portal. Check what a user got from the portal with
+`/srv/clidive/wp.sh user get <email> --field=roles` and `/srv/clidive/wp.sh user meta list <email> --keys=clidive_membership_status,clidive_roles,clidive_last_sso`.
+
+**Testing.** Signed out, open a members page (for example the dive programme): no prices and a
+"login" note. Follow the link: the browser goes to `members.clidive.org/oauth/authorize?...client_id=clidive-wordpress...code_challenge_method=S256`,
+then the portal sign-in, then back to the same page with the prices shown. LOGOUT returns to the
+home page signed out of both the site and the portal.

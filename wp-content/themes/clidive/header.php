@@ -77,11 +77,10 @@ if (!defined('ABSPATH')) exit;
 
         if (clidive_can_view_members_content()) {
             wp_nav_menu(array('menu' => 'members'));
-            menu_or_mobile_button('loggedin');
         } else {
             wp_nav_menu(array('menu' => 'public'));
-            menu_or_mobile_button('loggedout');
         }
+        menu_or_mobile_button(is_user_logged_in() ? 'loggedin' : 'loggedout');
         ?>
         <?php get_sidebar('top'); ?>
     </div><!-- end of #header -->

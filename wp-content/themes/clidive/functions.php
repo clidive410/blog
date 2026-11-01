@@ -29,10 +29,15 @@ if ( ! function_exists( 'is_tablet' ) ) {
 	}
 }
 
-/** Fallback when the clidive-members mu-plugin is not installed: editors only. */
+/** Fallbacks when the clidive-members mu-plugin is not installed: editors only, no member notes. */
 if ( ! function_exists( 'clidive_can_view_members_content' ) ) {
 	function clidive_can_view_members_content() {
-		return is_user_logged_in();
+		return current_user_can( 'edit_posts' );
+	}
+}
+if ( ! function_exists( 'clidive_inactive_member_note' ) ) {
+	function clidive_inactive_member_note() {
+		return '';
 	}
 }
 if ( ! function_exists( 'clidive_login_url' ) ) {
