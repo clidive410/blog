@@ -59,6 +59,30 @@ function clidive_cdn_version( string $path, string $query ): string {
 	return is_file( $file ) ? '?ver=' . filemtime( $file ) : $query;
 }
 
+/**
+ * The Spotlight Instagram feed gets its image URLs from the REST API after the
+ * page loads, so they never appear in the HTML rewritten below. Objects stay
+ * objects on the way through JSON: an empty {} must not become [].
+ */
+add_filter( 'rest_post_dispatch', function ( $response, $server, $request ) {
+	$cdn_host = clidive_cdn_host();
+	if (
+		'' === $cdn_host
+		|| ! in_array( $request->get_route(), array( '/sl-insta/media', '/sl-insta/media/feed' ), true )
+		|| ! $response instanceof WP_REST_Response
+		|| $response->is_error()
+	) {
+		return $response;
+	}
+
+	$json = wp_json_encode( $response->get_data(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE );
+	$data = false === $json ? null : json_decode( clidive_cdn_rewrite( $json, $cdn_host ) );
+	if ( null !== $data ) {
+		$response->set_data( $data );
+	}
+	return $response;
+}, 10, 3 );
+
 add_action( 'template_redirect', function () {
 	$cdn_host = clidive_cdn_host();
 	if ( '' === $cdn_host || is_feed() || is_robots() || is_trackback() || is_customize_preview() ) {

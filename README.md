@@ -80,6 +80,8 @@ Pages themselves are not cached and still come from `www`. It only runs when the
 `www.clidive.org`, so local WordPress is unaffected; to try it locally, return a host from the
 `clidive_cdn_host` filter.
 
+- **Spotlight Instagram feed:** its image URLs arrive from the `sl-insta` REST API after the page loads,
+  so the plugin also rewrites those two responses. Other REST responses are left alone.
 - **Allowed files:** the paths and extensions in `clidive_cdn_rewrite()` must stay within what Caddy
   serves on the CDN host (`Caddyfile.tftpl` in `infra`). URLs with a query string other than `ver` stay on `www`.
 - **Caching:** files with `?ver=` are cached for a year, others for a day. Theme CSS and JS get their
