@@ -12,6 +12,7 @@ wp-content/
                 clidive-smtp.php     mail through SMTP from env/secrets
                 clidive-sso.php      sign-in through the membership portal (OpenID Connect)
                 clidive-members.php  members-only gating used by the theme
+                clidive-cdn.php      serves static files from static.clidive.org
 dev/            local WordPress in Docker for testing (never deployed)
 docs/           screenshots for pull requests
 ```
@@ -70,6 +71,21 @@ flushes the cache. Pull requests only lint. The same script installs and activat
 plugin at the version pinned in `scripts/remote-install.sh` (auto-updates off, because
 `clidive-sso.php` relies on its hooks). Other themes and plugins installed from wordpress.org are
 managed in WordPress itself and are never touched by this deploy.
+
+## Static files (CDN)
+
+`clidive-cdn.php` rewrites this site's static file URLs to `https://static.clidive.org` in front-end
+HTML, so images, CSS and JS load from the Lightsail CDN set up in `infra` (`terraform/lightsail/cdn.tf`).
+Pages themselves are not cached and still come from `www`. It only runs when the site URL is
+`www.clidive.org`, so local WordPress is unaffected; to try it locally, return a host from the
+`clidive_cdn_host` filter.
+
+- **Allowed files:** the paths and extensions in `clidive_cdn_rewrite()` must stay within what Caddy
+  serves on the CDN host (`Caddyfile.tftpl` in `infra`). URLs with a query string other than `ver` stay on `www`.
+- **Caching:** files with `?ver=` are cached for a year, others for a day. Theme CSS and JS get their
+  version from the file's modification time, so a deploy reaches visitors. A file replaced in the
+  media library under the same name can take a day to update.
+- **Rollback:** revert the plugin. Pages go back to loading everything from `www`.
 
 ## Sign-in (single sign-on with the membership portal)
 
