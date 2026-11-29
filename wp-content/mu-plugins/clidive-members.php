@@ -97,13 +97,13 @@ add_action( 'send_headers', function () {
 } );
 
 /**
- * Signed-in users get a "My membership" link to their record on the portal, first in the
+ * Signed-in users get a "Membership Portal" link to their record on the portal, first in the
  * header's `loggedin` menu (the theme prints that menu only for signed-in users).
  */
 add_filter( 'wp_nav_menu_items', function ( $items, $args ) {
 	if ( ! is_user_logged_in() || ! isset( $args->menu ) || 'loggedin' !== $args->menu ) {
 		return $items;
 	}
-	$link = '<li class="menu-item menu-item-portal"><a href="' . esc_url( clidive_portal_url() . '/me' ) . '">MY MEMBERSHIP</a></li>';
+	$link = '<li class="menu-item menu-item-portal"><a href="' . esc_url( clidive_portal_url() . '/me' ) . '">Membership Portal</a></li>';
 	return $link . $items;
 }, 10, 2 );
