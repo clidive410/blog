@@ -112,8 +112,8 @@ function clidive_programme_normalise( $json ): ?array {
 		'events'        => array(),
 	);
 	foreach ( $json['events'] as $e ) {
-		if ( ! is_array( $e ) ) {
-			continue;
+		if ( ! is_array( $e ) || ! empty( $e['cancelled'] ) ) {
+			continue; // a cancelled trip is not shown (the portal leaves it out as well)
 		}
 		$from = clidive_programme_date( $e['starts_on'] ?? '' );
 		if ( '' === $from ) {
@@ -129,7 +129,6 @@ function clidive_programme_normalise( $json ): ?array {
 			'grade'           => clidive_programme_text( $e['grade'] ?? '' ),
 			'details'         => clidive_programme_text( $e['details'] ?? '' ),
 			'status_note'     => clidive_programme_text( $e['status_note'] ?? '' ),
-			'cancelled'       => ! empty( $e['cancelled'] ),
 			'full'            => ! empty( $e['full'] ),
 			'organiser'       => clidive_programme_text( $organiser['name'] ?? '' ),
 			'organiser_email' => is_email( $email ) ? $email : '',
@@ -322,7 +321,7 @@ function clidive_programme_html( string $text ): string {
 function clidive_programme_contacts( array $programme ): array {
 	$contacts = array();
 	foreach ( $programme['events'] as $event ) {
-		if ( '' !== $event['organiser'] && '' !== $event['organiser_email'] && ! $event['cancelled'] ) {
+		if ( '' !== $event['organiser'] && '' !== $event['organiser_email'] ) {
 			$contacts[ strtolower( $event['organiser_email'] ) ] = array(
 				'name'  => $event['organiser'],
 				'email' => $event['organiser_email'],

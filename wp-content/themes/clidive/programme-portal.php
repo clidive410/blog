@@ -64,10 +64,6 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 			padding-left: 10px;
 		}
 
-		tr.dive-programme-cancelled td, .narrowTable td.dive-programme-cancelled p {
-			color: darkgray;
-		}
-
 		@media (max-width: 700px) {
 			.narrowTable {
 				display: block;
@@ -116,8 +112,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 				<td>DM</td>
 			</tr>
 			<?php foreach ( $clidive_programme['events'] as $clidive_event ) { ?>
-				<?php $clidive_row_class = $clidive_event['cancelled'] ? ' dive-programme-cancelled' : ''; ?>
-				<tr class="dive-programme-trips<?php echo esc_attr( $clidive_row_class ); ?>">
+				<tr class="dive-programme-trips">
 					<td><?php echo esc_html( $clidive_date( $clidive_event['from'], 'D j M Y' ) ); ?></td>
 					<td><?php echo esc_html( $clidive_date( '' !== $clidive_event['to'] || ! $clidive_kind['uses_grade'] ? $clidive_event['to'] : $clidive_event['from'], 'D j M Y' ) ); // a one-day dive trip repeats its date, as the 2026 page did ?></td>
 					<td><?php echo esc_html( $clidive_event['location'] ); ?></td>
@@ -127,7 +122,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 					<?php } ?>
 					<?php if ( $clidive_members ) { ?>
 						<?php if ( $clidive_kind['uses_bookings'] ) { ?>
-							<td><?php echo esc_html( $clidive_event['cancelled'] ? '' : clidive_programme_spaces( $clidive_event ) ); ?></td>
+							<td><?php echo esc_html( clidive_programme_spaces( $clidive_event ) ); ?></td>
 						<?php } ?>
 						<td><?php echo esc_html( clidive_programme_cost( $clidive_event, $clidive_kind['uses_deposit'] ) ); ?></td>
 						<?php if ( $clidive_kind['uses_deposit'] ) { ?>
@@ -135,11 +130,9 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 						<?php } ?>
 					<?php } ?>
 					<td><?php echo esc_html( $clidive_event['organiser'] ); ?></td>
-				</tr><tr class="dive-programme-description<?php echo esc_attr( $clidive_row_class ); ?>">
+				</tr><tr class="dive-programme-description">
 					<td colspan="3"></td><td colspan="<?php echo (int) ( $clidive_columns - 3 ); ?>">
-						<?php if ( $clidive_event['cancelled'] ) { ?>
-							<b>Cancelled.</b>
-						<?php } elseif ( '' !== $clidive_event['status_note'] ) { ?>
+						<?php if ( '' !== $clidive_event['status_note'] ) { ?>
 							<b><?php echo esc_html( $clidive_event['status_note'] ); ?></b>
 						<?php } elseif ( $clidive_event['full'] ) { ?>
 							<b>Trip full.</b>
@@ -156,12 +149,10 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 		<table class="narrowTable">
 			<?php foreach ( $clidive_programme['events'] as $clidive_event ) { ?>
 				<tr>
-					<td<?php echo $clidive_event['cancelled'] ? ' class="dive-programme-cancelled"' : ''; ?>>
+					<td>
 						<p class="heading"><?php echo esc_html( $clidive_date( $clidive_event['from'], 'D j M' ) . ( '' !== $clidive_event['to'] ? ' - ' . $clidive_date( $clidive_event['to'], 'D j M' ) : '' ) ); ?>,
 							<?php echo esc_html( $clidive_event['location'] ); ?></p>
-						<?php if ( $clidive_event['cancelled'] ) { ?>
-							<p><span>Cancelled</span></p>
-						<?php } elseif ( '' !== $clidive_event['status_note'] ) { ?>
+						<?php if ( '' !== $clidive_event['status_note'] ) { ?>
 							<p><span><?php echo esc_html( $clidive_event['status_note'] ); ?></span></p>
 						<?php } elseif ( $clidive_event['full'] ) { ?>
 							<p><span>Trip full</span></p>
@@ -171,7 +162,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 							<p><span>Grade: </span><?php echo esc_html( $clidive_event['grade'] ); ?></p>
 						<?php } ?>
 						<?php if ( $clidive_members ) { ?>
-							<?php if ( $clidive_kind['uses_bookings'] && ! $clidive_event['cancelled'] ) { ?>
+							<?php if ( $clidive_kind['uses_bookings'] ) { ?>
 								<p><span>Spaces: </span><?php echo esc_html( clidive_programme_spaces( $clidive_event ) ); ?></p>
 							<?php } ?>
 							<p><span>Cost<?php echo $clidive_kind['uses_deposit'] ? ' (Deposit)' : ''; ?>: </span><?php echo esc_html( clidive_programme_cost( $clidive_event, $clidive_kind['uses_deposit'] ) ); ?></p>
