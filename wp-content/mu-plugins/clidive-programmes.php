@@ -77,6 +77,21 @@ function clidive_programme_text( $value ): string {
 	return trim( (string) preg_replace( '/[^\P{Cc}\n]+/u', '', $text ) );
 }
 
+/**
+ * Formatted text from the portal (its Markdown rendered to HTML: intro_html, members_notes_html,
+ * details_html), cut down to the few tags the programme needs. The portal already leaves out
+ * typed HTML, scripts and images; this does not rely on it.
+ */
+function clidive_programme_rich( $value ): string {
+	if ( ! is_string( $value ) || '' === trim( $value ) ) {
+		return '';
+	}
+	$plain = array();
+	$tags  = array_fill_keys( array( 'p', 'br', 'strong', 'em', 'del', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre', 'hr' ), $plain );
+	$tags['a'] = array( 'href' => true );
+	return trim( wp_kses( $value, $tags, array( 'http', 'https', 'mailto', 'tel' ) ) );
+}
+
 /** A YYYY-MM-DD date from untrusted JSON, or ''. */
 function clidive_programme_date( $value ): string {
 	$value = is_string( $value ) ? $value : '';
@@ -103,6 +118,9 @@ function clidive_programme_normalise( $json ): ?array {
 		'released'      => ! empty( $json['released'] ),
 		'intro'         => clidive_programme_text( $json['intro'] ?? '' ),
 		'members_notes' => clidive_programme_text( $json['members_notes'] ?? '' ),
+		// The same two texts with their formatting; '' from a portal that does not send them yet.
+		'intro_html'         => clidive_programme_rich( $json['intro_html'] ?? '' ),
+		'members_notes_html' => clidive_programme_rich( $json['members_notes_html'] ?? '' ),
 		'kind'          => array(
 			'event_label'     => clidive_programme_text( $kind['event_label'] ?? '' ) ?: 'Trip',
 			'organiser_label' => clidive_programme_text( $kind['organiser_label'] ?? '' ) ?: 'Dive Manager',
@@ -129,6 +147,7 @@ function clidive_programme_normalise( $json ): ?array {
 			'location'        => clidive_programme_text( $e['location'] ?? '' ),
 			'grade'           => clidive_programme_text( $e['grade'] ?? '' ),
 			'details'         => clidive_programme_text( $e['details'] ?? '' ),
+			'details_html'    => clidive_programme_rich( $e['details_html'] ?? '' ),
 			'status_note'     => clidive_programme_text( $e['status_note'] ?? '' ),
 			'full'            => ! empty( $e['full'] ),
 			'organiser'       => clidive_programme_text( $organiser['name'] ?? '' ),
@@ -349,6 +368,24 @@ function clidive_programme_spaces( array $event ): string {
 /** Plain text from the portal as HTML: escaped, line breaks kept, web addresses made into links. */
 function clidive_programme_html( string $text ): string {
 	return make_clickable( nl2br( esc_html( $text ) ) );
+}
+
+/**
+ * One of the programme's texts as HTML: $item[ $key . '_html' ] (formatted by the portal, already
+ * filtered by clidive_programme_rich) when there is one, else the plain text $item[ $key ].
+ * $inline returns a text that is a single paragraph without its <p>, to sit on a line with
+ * other things.
+ */
+function clidive_programme_show( array $item, string $key, bool $inline = false ): string {
+	$html = (string) ( $item[ $key . '_html' ] ?? '' );
+	if ( '' === $html ) {
+		$plain = clidive_programme_html( (string) ( $item[ $key ] ?? '' ) );
+		return $inline || '' === $plain ? $plain : '<p>' . $plain . '</p>';
+	}
+	if ( $inline && 1 === substr_count( $html, '<p>' ) && preg_match( '#^<p>(.*)</p>$#s', $html, $m ) ) {
+		return $m[1];
+	}
+	return $html;
 }
 
 /** The organisers of a programme with an email address, once each, in order of appearance. */
