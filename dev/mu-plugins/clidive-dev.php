@@ -31,3 +31,11 @@ if ( ! function_exists( 'get_field' ) ) {
 		return get_post_meta( $post_id, $name, true );
 	}
 }
+
+/** ACF's the_field(): prints a field (the Dive Programme page prints its intro with it). */
+if ( ! function_exists( 'the_field' ) ) {
+	function the_field( $name, $post_id = false ) {
+		$value = get_field( $name, $post_id );
+		echo is_scalar( $value ) ? wp_kses_post( (string) $value ) : '';
+	}
+}

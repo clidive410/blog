@@ -9,6 +9,9 @@ x-wp-env: &wp-env
   WORDPRESS_DB_NAME: wordpress
   # PHP notices go to the container log (docker compose -f dev/compose.yaml logs -f wordpress),
   # not into the page.
+  # Optional: a membership portal to read the dive programme from (README, "Dive programme").
+  PROGRAMME_API_URL: "${PROGRAMME_API_URL:-}"
+  PROGRAMME_API_TOKEN: "${PROGRAMME_API_TOKEN:-}"
   WORDPRESS_DEBUG: "1"
   WORDPRESS_CONFIG_EXTRA: |
     define( 'WP_DEBUG_DISPLAY', false );
@@ -39,6 +42,9 @@ services:
       - "${WP_BIND:-127.0.0.1}:${WP_PORT:-8080}:80"
     environment: *wp-env
     volumes: *wp-volumes
+    # lets PROGRAMME_API_URL point at a portal running on this machine
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
   # One-off WP-CLI container: docker compose -f dev/compose.yaml run --rm cli wp ...
   cli:
