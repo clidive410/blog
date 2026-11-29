@@ -82,12 +82,18 @@ The parameter is `programme`, not `year`: WordPress reserves `year` for date arc
   members, followed by the page's own content as before. Everyone else gets the public view, which
   does not contain those details at all. The members view needs the token shared with the portal
   (`PROGRAMME_API_TOKEN_FILE`, a Swarm secret from `infra`); it never reaches a browser.
+- **Fast.** The plain page reads the programme from a cache (WordPress transients) that is
+  refreshed from the portal at most once a minute, also while the answer is "nothing released".
+  A normal page view makes no request to the portal.
+- **`?programme=YYYY` is never from the cache:** it asks the portal on every view, so the Diving
+  Officer sees an edit at once. Opening a released year this way also makes the plain page catch
+  up on its next view. Previews of unreleased programmes are never cached at all.
+- **Delay.** On the plain page an edit or a release shows within a minute.
 - **It cannot break the page.** If the portal is unreachable, slow (3 s limit), answers with an
-  error or with something that is not a programme, the page is rendered from the ACF fields as
-  before, and the portal is left alone for 30 seconds. With nothing released in the portal the
-  page's HTML is byte for byte what the old template produced.
-- **Delay.** Portal answers are reused for 60 seconds, so an edit shows within a minute. "Nothing
-  released" is never cached, so a release shows on the next page view.
+  error or with something that is not a programme, the last good answer (up to a day old) is
+  shown, and the portal is left alone for 30 seconds. Without one, the page is rendered from the
+  ACF fields as before. With nothing released in the portal the page's HTML is byte for byte what
+  the old template produced.
 - **Settings** (container environment, set in `infra`): `PROGRAMME_API_URL` (the portal over the
   internal network; default: the public portal URL) and `PROGRAMME_API_TOKEN` or `_FILE`.
 

@@ -9,8 +9,15 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
-/** Seconds a portal answer is reused. A release or an edit shows on the site within this time. */
+/**
+ * Seconds a portal answer is reused, "nothing released" included, so that a page view normally
+ * costs no request to the portal. A release or an edit shows on the site within this time;
+ * ?programme=YYYY always asks the portal and shows it at once.
+ */
 const CLIDIVE_PROGRAMME_CACHE_SECONDS = 60;
+
+/** Seconds the last good answer is kept, to keep showing the programme while the portal is unreachable. */
+const CLIDIVE_PROGRAMME_STALE_SECONDS = DAY_IN_SECONDS;
 
 /** Seconds the portal is left alone after it failed to answer, so a broken portal does not slow every page view. */
 const CLIDIVE_PROGRAMME_DOWN_SECONDS = 30;
@@ -138,14 +145,24 @@ function clidive_programme_normalise( $json ): ?array {
 	return $out;
 }
 
+/** Cache key of one programme in one view; $which is a year or 'current'. */
+function clidive_programme_cache_key( string $kind, string $which, bool $members ): string {
+	return 'clidive_prog_' . md5( $kind . '|' . $which . '|' . ( $members ? 'm' : 'p' ) );
+}
+
 /**
  * One programme from the portal: $which is a year or 'current' (the latest released year).
  * $members asks for the members view, which needs the shared token; without a token the public
- * view is returned instead. $preview also returns a programme that is not released yet (members
- * view only, never cached). Returns null when the portal has no such released programme, or
- * could not be asked: callers treat both the same.
+ * view is returned instead.
+ *
+ * Answers are cached for CLIDIVE_PROGRAMME_CACHE_SECONDS, also the answer "nothing released".
+ * $fresh skips the cache and asks the portal now (the answer still refreshes the cache).
+ * $preview also returns a programme that is not released yet (members view only, never cached).
+ *
+ * Returns null when the portal has no such released programme. When the portal cannot be asked,
+ * the last good answer (up to a day old) is returned if there is one, else null.
  */
-function clidive_programme_get( string $kind, $which, bool $members, bool $preview = false ): ?array {
+function clidive_programme_get( string $kind, $which, bool $members, bool $preview = false, bool $fresh = false ): ?array {
 	if ( ! preg_match( '/^[a-z][a-z0-9-]*$/', $kind ) ) {
 		return null;
 	}
@@ -159,15 +176,21 @@ function clidive_programme_get( string $kind, $which, bool $members, bool $previ
 		$preview = false;
 	}
 	$preview   = $preview && $members;
-	$cache_key = 'clidive_prog_' . md5( $kind . '|' . $which . '|' . ( $members ? 'm' : 'p' ) );
-	if ( ! $preview ) {
+	$cache_key = clidive_programme_cache_key( $kind, $which, $members );
+	$stale_key = $cache_key . '_last';
+	// The last good answer, for when the portal cannot be asked. Never for previews.
+	$last_good = static function () use ( $preview, $stale_key ): ?array {
+		$stale = $preview ? false : get_transient( $stale_key );
+		return is_array( $stale ) ? $stale : null;
+	};
+	if ( ! $preview && ! $fresh ) {
 		$cached = get_transient( $cache_key );
 		if ( is_array( $cached ) ) {
-			return $cached;
+			return isset( $cached['none'] ) ? null : $cached;
 		}
 	}
 	if ( get_transient( 'clidive_prog_down' ) ) {
-		return null;
+		return $last_good();
 	}
 	$url  = clidive_programme_api_base() . '/api/programmes/' . $kind . '/' . $which . ( $preview ? '?preview=1' : '' );
 	$args = array(
@@ -181,17 +204,22 @@ function clidive_programme_get( string $kind, $which, bool $members, bool $previ
 	$response = wp_remote_get( $url, $args );
 	$status   = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 	if ( 404 === $status ) {
-		return null; // nothing released: not cached, so a release shows at once
+		// Nothing released (or withdrawn): remember that too, and forget the last good answer.
+		if ( ! $preview ) {
+			set_transient( $cache_key, array( 'none' => true ), CLIDIVE_PROGRAMME_CACHE_SECONDS );
+			delete_transient( $stale_key );
+		}
+		return null;
 	}
 	if ( 200 !== $status ) {
 		// The portal is unreachable or unhappy (a wrong token is 401): leave it alone for a moment.
 		set_transient( 'clidive_prog_down', 1, CLIDIVE_PROGRAMME_DOWN_SECONDS );
 		error_log( 'clidive-programmes: ' . $kind . '/' . $which . ': ' . ( is_wp_error( $response ) ? $response->get_error_message() : 'HTTP ' . $status ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		return null;
+		return $last_good();
 	}
 	$programme = clidive_programme_normalise( json_decode( (string) wp_remote_retrieve_body( $response ), true ) );
 	if ( null === $programme ) {
-		return null;
+		return $last_good();
 	}
 	if ( $members && ! $programme['members'] ) {
 		return null; // asked for the members view and did not get it: do not guess
@@ -201,6 +229,13 @@ function clidive_programme_get( string $kind, $which, bool $members, bool $previ
 	}
 	if ( ! $preview ) {
 		set_transient( $cache_key, $programme, CLIDIVE_PROGRAMME_CACHE_SECONDS );
+		set_transient( $stale_key, $programme, CLIDIVE_PROGRAMME_STALE_SECONDS );
+		if ( $fresh && 'current' !== $which ) {
+			// Someone looked at this year directly: let the plain page catch up on its next view
+			// (a release then shows there at once, not a minute later).
+			delete_transient( clidive_programme_cache_key( $kind, 'current', true ) );
+			delete_transient( clidive_programme_cache_key( $kind, 'current', false ) );
+		}
 	}
 	return $programme;
 }
@@ -214,9 +249,10 @@ function clidive_programme_get( string $kind, $which, bool $members, bool $previ
  * - 'newer_year' is set when the visitor asked for the legacy year while the portal has a
  *   released programme, so the page can link to it.
  *
- * No parameter: the latest released year from the portal. ?programme=YYYY: that year when it is
- * released, or for the people who may preview it; anyone else gets the page they would get
- * without the parameter, with no hint that the year exists. Any error: the legacy page.
+ * No parameter: the latest released year from the portal, from the cache (see
+ * clidive_programme_get), so the page is fast. ?programme=YYYY: that year, asked from the portal
+ * now, when it is released or for the people who may preview it; anyone else gets the page they
+ * would get without the parameter, with no hint that the year exists. Any error: the legacy page.
  */
 function clidive_programme_for_page( string $kind, int $legacy_year = 0 ): array {
 	$result = array(
@@ -232,7 +268,7 @@ function clidive_programme_for_page( string $kind, int $legacy_year = 0 ): array
 			return $result;
 		}
 		if ( $requested ) {
-			$programme = clidive_programme_get( $kind, $requested, $members );
+			$programme = clidive_programme_get( $kind, $requested, $members, false, true );
 			if ( ! $programme && clidive_programme_can_preview() ) {
 				$programme = clidive_programme_get( $kind, $requested, true, true );
 			}
