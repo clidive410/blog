@@ -11,6 +11,27 @@ if (!defined('ABSPATH')) exit;
  * @version        Release: 1.0
  * @filesource     wp-content/themes/clidive/dive-programme-page.php
  */
+
+// Once a dive programme is released in the membership portal, the page shows that one (see
+// mu-plugins/clidive-programmes.php and programme-portal.php). Until then, whenever the portal
+// cannot be reached, and for ?programme=<the year below>, the page is rendered from its ACF
+// fields exactly as before.
+$clidive_portal = array(
+	'programme'  => null,
+	'newer_year' => 0,
+);
+if ( function_exists( 'clidive_programme_for_page' ) && function_exists( 'get_field' ) ) {
+	$clidive_rows        = get_field( 'dive_programme' );
+	$clidive_first       = is_array( $clidive_rows ) && $clidive_rows ? reset( $clidive_rows ) : null;
+	$clidive_first_from  = is_array( $clidive_first ) && ! empty( $clidive_first['from'] ) ? strtotime( (string) $clidive_first['from'] ) : false;
+	$clidive_legacy_year = $clidive_first_from ? (int) gmdate( 'Y', $clidive_first_from ) : 0;
+	$clidive_portal      = clidive_programme_for_page( 'dive', $clidive_legacy_year );
+	if ( $clidive_portal['programme'] ) {
+		$clidive_programme = $clidive_portal['programme'];
+		require __DIR__ . '/programme-portal.php';
+		return;
+	}
+}
 ?>
 
 <?php get_header(); ?>
@@ -67,6 +88,9 @@ if (!defined('ABSPATH')) exit;
 	</style>
 
 
+<?php if ( $clidive_portal['newer_year'] ) { ?>
+	<div class="dive-programme-note">This is the <?php echo esc_html( $clidive_legacy_year ); ?> programme. <a href="<?php echo esc_url( get_permalink() ); ?>">See the <?php echo esc_html( $clidive_portal['newer_year'] ); ?> dive programme</a>.</div>
+<?php } ?>
 	<!-- Add note from ACF entry -->
 	<div class="dive-programme-intro"><?php the_field('dive_programme_intro'); ?></div>
 

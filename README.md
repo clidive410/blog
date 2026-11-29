@@ -12,6 +12,7 @@ wp-content/
                 clidive-smtp.php     mail through SMTP from env/secrets
                 clidive-sso.php      sign-in through the membership portal (OpenID Connect)
                 clidive-members.php  members-only gating used by the theme
+                clidive-programmes.php  reads the dive programme from the membership portal
                 clidive-cdn.php      serves static files from static.clidive.org
 dev/            local WordPress in Docker for testing (never deployed)
 docs/           screenshots for pull requests
@@ -59,6 +60,56 @@ the site URL, default `localhost`), for example
 `WP_BIND=0.0.0.0 WP_HOST=mybox.local WP_PORT=8099 docker compose -f dev/compose.yaml up -d`; use
 the same variables for the seed command, since the site URL is fixed when WordPress is installed.
 Remove everything (containers, database, uploads) with `docker compose -f dev/compose.yaml down -v`.
+
+## Dive programme
+
+The Dive Programme page (`themes/clidive/dive-programme-page.php`, `/diving/dive-programme/`) shows
+the programme the Diving Officer keeps in the membership portal, read server to server from the
+portal's `/api/programmes` by `mu-plugins/clidive-programmes.php` and laid out by
+`themes/clidive/programme-portal.php`. The portal decides when a programme is released; nothing is
+scheduled or published in WordPress.
+
+| Request | Shows |
+|---------|-------|
+| `/diving/dive-programme/` | The latest programme released in the portal. While none is released: the 2026 programme from the page's ACF fields, exactly as before. |
+| `?programme=2027` | That year, once released. Before its release only the Diving Officer, portal admins and WordPress editors see it, marked "Preview"; everyone else gets the page above, with no hint that the year exists. |
+| `?programme=2026` | The programme in the page's ACF fields (the year of its first trip), with a link to the current one. |
+
+The parameter is `programme`, not `year`: WordPress reserves `year` for date archives. Who may
+preview comes from the roles the portal reported at the person's last sign-in on this site, so a
+Diving Officer role removed in the portal stops working here at their next sign-in.
+
+- **Members and public.** Visitors who pass `clidive_can_view_members_content()` get the portal's
+  members view: spaces, costs, deposit codes, the dive managers' email addresses and the notes for
+  members, followed by the page's own content as before. Everyone else gets the public view, which
+  does not contain those details at all. The members view needs the token shared with the portal
+  (`PROGRAMME_API_TOKEN_FILE`, a Swarm secret from `infra`); it never reaches a browser.
+- **Fast.** The plain page reads the programme from a cache (WordPress transients) that is
+  refreshed from the portal at most once a minute, also while the answer is "nothing released".
+  A normal page view makes no request to the portal.
+- **`?programme=YYYY` is never from the cache:** it asks the portal on every view, so the Diving
+  Officer sees an edit at once. Opening a released year this way also makes the plain page catch
+  up on its next view. Previews of unreleased programmes are never cached at all.
+- **Delay.** On the plain page an edit or a release shows within a minute.
+- **It cannot break the page.** If the portal is unreachable, slow (3 s limit), answers with an
+  error or with something that is not a programme, the plain page shows the last good answer (up
+  to a day old), and the portal is left alone for 30 seconds. If the portal refuses the token
+  (rotated on one side only), members see the public view until it is fixed; the error log says so. Without one, the page is rendered from the
+  ACF fields as before. With nothing released in the portal the page's HTML is byte for byte what
+  the old template produced.
+- **Settings** (container environment, set in `infra`): `PROGRAMME_API_URL` (the portal over the
+  internal network; default: the public portal URL) and `PROGRAMME_API_TOKEN` or `_FILE`.
+
+To try it locally, run a portal (see the `membership` repo) with a `PROGRAMME_API_TOKEN` and start
+the dev site with the same token and the portal's address as seen from the container:
+
+```sh
+PROGRAMME_API_URL=http://host.docker.internal:8081 PROGRAMME_API_TOKEN=... docker compose -f dev/compose.yaml up -d
+docker compose -f dev/compose.yaml run --rm cli wp post meta update <page id> _wp_page_template dive-programme-page.php
+```
+
+The portal must listen on an address the container can reach (for example `LISTEN_ADDR=172.17.0.1:8081`,
+the Docker bridge), not only on `127.0.0.1`.
 
 ## Deploying to the site
 
