@@ -119,7 +119,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 				<?php $clidive_row_class = $clidive_event['cancelled'] ? ' dive-programme-cancelled' : ''; ?>
 				<tr class="dive-programme-trips<?php echo esc_attr( $clidive_row_class ); ?>">
 					<td><?php echo esc_html( $clidive_date( $clidive_event['from'], 'D j M Y' ) ); ?></td>
-					<td><?php echo esc_html( $clidive_date( $clidive_event['to'], 'D j M Y' ) ); ?></td>
+					<td><?php echo esc_html( $clidive_date( '' !== $clidive_event['to'] || ! $clidive_kind['uses_grade'] ? $clidive_event['to'] : $clidive_event['from'], 'D j M Y' ) ); // a one-day dive trip repeats its date, as the 2026 page did ?></td>
 					<td><?php echo esc_html( $clidive_event['location'] ); ?></td>
 					<td><?php echo esc_html( $clidive_event['title'] ); ?></td>
 					<?php if ( $clidive_kind['uses_grade'] ) { ?>
