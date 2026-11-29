@@ -49,8 +49,11 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 			display: none;
 		}
 
+		/* Unlike the 2026 page's table (display: block, as wide as its longest row), this one
+		   always fills the page, however little a trip says. */
 		.wideTable {
-			display: block;
+			display: table;
+			width: 100%;
 		}
 		.narrowTable td p  {
 			overflow-wrap: break-word;
@@ -130,7 +133,9 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 						<?php } ?>
 					<?php } ?>
 					<td><?php echo esc_html( $clidive_event['organiser'] ); ?></td>
-				</tr><tr class="dive-programme-description">
+				</tr>
+				<?php if ( '' !== $clidive_event['status_note'] || '' !== $clidive_event['details'] || $clidive_event['full'] ) { // no empty second row ?>
+				<tr class="dive-programme-description">
 					<td colspan="3"></td><td colspan="<?php echo (int) ( $clidive_columns - 3 ); ?>">
 						<?php if ( '' !== $clidive_event['status_note'] ) { ?>
 							<b><?php echo esc_html( $clidive_event['status_note'] ); ?></b>
@@ -140,6 +145,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 						<?php echo clidive_programme_html( $clidive_event['details'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					</td>
 				</tr>
+				<?php } ?>
 			<?php } ?>
 			<?php if ( ! $clidive_programme['events'] ) { ?>
 				<tr class="dive-programme-trips"><td colspan="<?php echo (int) $clidive_columns; ?>">The programme is being prepared.</td></tr>
