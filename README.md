@@ -75,7 +75,9 @@ scheduled or published in WordPress.
 | `?programme=2027` | That year, once released. Before its release only the Diving Officer, portal admins and WordPress editors see it, marked "Preview"; everyone else gets the page above, with no hint that the year exists. |
 | `?programme=2026` | The programme in the page's ACF fields (the year of its first trip), with a link to the current one. |
 
-The parameter is `programme`, not `year`: WordPress reserves `year` for date archives.
+The parameter is `programme`, not `year`: WordPress reserves `year` for date archives. Who may
+preview comes from the roles the portal reported at the person's last sign-in on this site, so a
+Diving Officer role removed in the portal stops working here at their next sign-in.
 
 - **Members and public.** Visitors who pass `clidive_can_view_members_content()` get the portal's
   members view: spaces, costs, deposit codes, the dive managers' email addresses and the notes for
@@ -90,8 +92,9 @@ The parameter is `programme`, not `year`: WordPress reserves `year` for date arc
   up on its next view. Previews of unreleased programmes are never cached at all.
 - **Delay.** On the plain page an edit or a release shows within a minute.
 - **It cannot break the page.** If the portal is unreachable, slow (3 s limit), answers with an
-  error or with something that is not a programme, the last good answer (up to a day old) is
-  shown, and the portal is left alone for 30 seconds. Without one, the page is rendered from the
+  error or with something that is not a programme, the plain page shows the last good answer (up
+  to a day old), and the portal is left alone for 30 seconds. If the portal refuses the token
+  (rotated on one side only), members see the public view until it is fixed; the error log says so. Without one, the page is rendered from the
   ACF fields as before. With nothing released in the portal the page's HTML is byte for byte what
   the old template produced.
 - **Settings** (container environment, set in `infra`): `PROGRAMME_API_URL` (the portal over the

@@ -68,12 +68,13 @@ function clidive_programme_can_preview(): bool {
 	return is_array( $roles ) && ( in_array( 'diving_officer', $roles, true ) || in_array( 'admin', $roles, true ) );
 }
 
-/** A plain string from untrusted JSON, without control characters other than new lines. */
+/** A plain string from untrusted JSON, without control characters other than new lines (a tab becomes a space). */
 function clidive_programme_text( $value ): string {
 	if ( ! is_scalar( $value ) ) {
 		return '';
 	}
-	return trim( (string) preg_replace( '/[^\P{C}\n]+/u', '', str_replace( "\r", '', (string) $value ) ) );
+	$text = str_replace( array( "\r", "\t" ), array( '', ' ' ), (string) $value );
+	return trim( (string) preg_replace( '/[^\P{Cc}\n]+/u', '', $text ) );
 }
 
 /** A YYYY-MM-DD date from untrusted JSON, or ''. */
@@ -159,7 +160,12 @@ function clidive_programme_cache_key( string $kind, string $which, bool $members
  * $preview also returns a programme that is not released yet (members view only, never cached).
  *
  * Returns null when the portal has no such released programme. When the portal cannot be asked,
- * the last good answer (up to a day old) is returned if there is one, else null.
+ * the last good answer for 'current' (up to a day old) is returned if there is one, else null.
+ * A single year has no such copy: it is only ever looked at on purpose, and a copy of a year
+ * that was withdrawn since would have no reader to notice and clear it.
+ *
+ * If the portal refuses the token, the public view is returned: a member then sees the page a
+ * visitor sees, not an error and not last year's programme.
  */
 function clidive_programme_get( string $kind, $which, bool $members, bool $preview = false, bool $fresh = false ): ?array {
 	if ( ! preg_match( '/^[a-z][a-z0-9-]*$/', $kind ) ) {
@@ -174,13 +180,28 @@ function clidive_programme_get( string $kind, $which, bool $members, bool $previ
 		$members = false;
 		$preview = false;
 	}
+	if ( $members && get_transient( 'clidive_prog_token_refused' ) ) {
+		// The portal refused the token a moment ago: do not ask with it again on every view.
+		return $preview ? null : clidive_programme_get( $kind, $which, false, false, $fresh );
+	}
 	$preview   = $preview && $members;
 	$cache_key = clidive_programme_cache_key( $kind, $which, $members );
 	$stale_key = $cache_key . '_last';
-	// The last good answer, for when the portal cannot be asked. Never for previews.
-	$last_good = static function () use ( $preview, $stale_key ): ?array {
-		$stale = $preview ? false : get_transient( $stale_key );
+	$use_stale = ! $preview && 'current' === $which;
+	// The last good answer, for when the portal cannot be asked. Only for the plain page.
+	$last_good = static function () use ( $use_stale, $stale_key ): ?array {
+		$stale = $use_stale ? get_transient( $stale_key ) : false;
 		return is_array( $stale ) ? $stale : null;
+	};
+	// Both views' last good answers go together: what one view learns is true for the other.
+	$forget_last_good = static function () use ( $kind, $which ): void {
+		delete_transient( clidive_programme_cache_key( $kind, $which, true ) . '_last' );
+		delete_transient( clidive_programme_cache_key( $kind, $which, false ) . '_last' );
+	};
+	// The portal answered, but not with what was asked: fall back to the public view.
+	$public_instead = static function ( string $why ) use ( $kind, $which, $members, $fresh ): ?array {
+		error_log( 'clidive-programmes: ' . $kind . '/' . $which . ': ' . $why . '; showing the public view to members' ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
+		return $members ? clidive_programme_get( $kind, $which, false, false, $fresh ) : null;
 	};
 	if ( ! $preview && ! $fresh ) {
 		$cached = get_transient( $cache_key );
@@ -203,32 +224,45 @@ function clidive_programme_get( string $kind, $which, bool $members, bool $previ
 	$response = wp_remote_get( $url, $args );
 	$status   = is_wp_error( $response ) ? 0 : (int) wp_remote_retrieve_response_code( $response );
 	if ( 404 === $status ) {
-		// Nothing released (or withdrawn): remember that too, and forget the last good answer.
+		// Nothing released (or withdrawn): remember that too, and forget the last good answers.
 		if ( ! $preview ) {
 			set_transient( $cache_key, array( 'none' => true ), CLIDIVE_PROGRAMME_CACHE_SECONDS );
-			delete_transient( $stale_key );
+			$forget_last_good();
 		}
 		return null;
 	}
-	if ( 200 !== $status ) {
-		// The portal is unreachable or unhappy (a wrong token is 401): leave it alone for a moment.
-		set_transient( 'clidive_prog_down', 1, CLIDIVE_PROGRAMME_DOWN_SECONDS );
-		error_log( 'clidive-programmes: ' . $kind . '/' . $which . ': ' . ( is_wp_error( $response ) ? $response->get_error_message() : 'HTTP ' . $status ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		return $last_good();
+	if ( $members && ( 401 === $status || 403 === $status ) ) {
+		// The token is wrong (rotated on one side only). The portal itself is fine.
+		set_transient( 'clidive_prog_token_refused', 1, CLIDIVE_PROGRAMME_DOWN_SECONDS );
+		return $preview ? null : $public_instead( 'the portal refused the token (HTTP ' . $status . ')' );
 	}
-	$programme = clidive_programme_normalise( json_decode( (string) wp_remote_retrieve_body( $response ), true ) );
+	$programme = 200 === $status ? clidive_programme_normalise( json_decode( (string) wp_remote_retrieve_body( $response ), true ) ) : null;
+	if ( $programme && 'current' !== $which && (string) $programme['year'] !== $which ) {
+		$programme = null; // not the year that was asked for
+	}
 	if ( null === $programme ) {
+		// The portal is unreachable, unhappy or not making sense: leave it alone for a moment.
+		set_transient( 'clidive_prog_down', 1, CLIDIVE_PROGRAMME_DOWN_SECONDS );
+		error_log( 'clidive-programmes: ' . $kind . '/' . $which . ': ' . ( is_wp_error( $response ) ? $response->get_error_message() : ( 200 === $status ? 'not a programme' : 'HTTP ' . $status ) ) ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
 		return $last_good();
 	}
 	if ( $members && ! $programme['members'] ) {
-		return null; // asked for the members view and did not get it: do not guess
+		return $public_instead( 'asked for the members view and got the public one' );
 	}
 	if ( ! $members ) {
 		$programme['members'] = false; // never trust the answer to widen the view
 	}
 	if ( ! $preview ) {
 		set_transient( $cache_key, $programme, CLIDIVE_PROGRAMME_CACHE_SECONDS );
-		set_transient( $stale_key, $programme, CLIDIVE_PROGRAMME_STALE_SECONDS );
+		if ( $use_stale ) {
+			// A last good answer for another year (the other view's, from before a release or a
+			// withdrawal) is out of date now.
+			$other = get_transient( clidive_programme_cache_key( $kind, $which, ! $members ) . '_last' );
+			if ( is_array( $other ) && ( $other['year'] ?? 0 ) !== $programme['year'] ) {
+				$forget_last_good();
+			}
+			set_transient( $stale_key, $programme, CLIDIVE_PROGRAMME_STALE_SECONDS );
+		}
 		if ( $fresh && 'current' !== $which ) {
 			// Someone looked at this year directly: let the plain page catch up on its next view
 			// (a release then shows there at once, not a minute later).

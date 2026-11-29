@@ -109,7 +109,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 						<td>Deposit Code</td>
 					<?php } ?>
 				<?php } ?>
-				<td>DM</td>
+				<td><?php echo $clidive_kind['uses_grade'] ? 'DM' : esc_html( $clidive_kind['organiser_label'] ); ?></td>
 			</tr>
 			<?php foreach ( $clidive_programme['events'] as $clidive_event ) { ?>
 				<tr class="dive-programme-trips">
@@ -147,6 +147,9 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 		</table>
 
 		<table class="narrowTable">
+			<?php if ( ! $clidive_programme['events'] ) { ?>
+				<tr><td><p>The programme is being prepared.</p></td></tr>
+			<?php } ?>
 			<?php foreach ( $clidive_programme['events'] as $clidive_event ) { ?>
 				<tr>
 					<td>
