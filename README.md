@@ -84,6 +84,11 @@ Diving Officer role removed in the portal stops working here at their next sign-
   members, followed by the page's own content as before. Everyone else gets the public view, which
   does not contain those details at all. The members view needs the token shared with the portal
   (`PROGRAMME_API_TOKEN_FILE`, a Swarm secret from `infra`); it never reaches a browser.
+- **Formatting.** The introduction, the notes for members and trip details are written in
+  Markdown in the portal, which sends them rendered (`*_html`). The page filters that to a short
+  list of tags (paragraphs, line breaks, bold, italic, links, lists, quotes, code) and to
+  http(s), mailto and tel links before showing it. A portal that does not send the rendered
+  texts yet is shown as plain text, as before.
 - **Fast.** The plain page reads the programme from a cache (WordPress transients) that is
   refreshed from the portal at most once a minute, also while the answer is "nothing released".
   A normal page view makes no request to the portal.

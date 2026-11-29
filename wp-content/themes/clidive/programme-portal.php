@@ -89,7 +89,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 	</style>
 
 	<?php if ( '' !== $clidive_programme['intro'] ) { ?>
-	<div class="dive-programme-intro"><?php echo clidive_programme_html( $clidive_programme['intro'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
+	<div class="dive-programme-intro"><?php echo clidive_programme_show( $clidive_programme, 'intro', true ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 	<?php } ?>
 
 	<h2><?php echo esc_html( $clidive_programme['year'] ); ?> Details</h2>
@@ -142,7 +142,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 						<?php } elseif ( $clidive_event['full'] ) { ?>
 							<b>Trip full.</b>
 						<?php } ?>
-						<?php echo clidive_programme_html( $clidive_event['details'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<?php echo clidive_programme_show( $clidive_event, 'details', true ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 					</td>
 				</tr>
 				<?php } ?>
@@ -180,7 +180,10 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 							<?php } ?>
 						<?php } ?>
 						<p><span><?php echo esc_html( $clidive_kind['organiser_label'] ); ?>: </span><?php echo esc_html( $clidive_event['organiser'] ); ?></p>
-						<p><span>Details: </span><?php echo clidive_programme_html( $clidive_event['details'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p>
+						<?php if ( '' !== $clidive_event['details'] ) { ?>
+							<p><span>Details:</span></p>
+							<?php echo clidive_programme_show( $clidive_event, 'details' ); // phpcs:ignore WordPress.Security.EscapeOutput ?>
+						<?php } ?>
 					</td>
 				</tr>
 			<?php } ?>
@@ -190,7 +193,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 <?php if ( $clidive_members ) { ?>
 	<div id="dive-programme-info" class="grid col-380">
 		<?php if ( '' !== $clidive_programme['members_notes'] ) { ?>
-			<div class="post-entry"><p><?php echo clidive_programme_html( $clidive_programme['members_notes'] ); // phpcs:ignore WordPress.Security.EscapeOutput ?></p></div>
+			<div class="post-entry"><?php echo clidive_programme_show( $clidive_programme, 'members_notes' ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
 		<?php } ?>
 		<!--WP CMS Content -->
 		<?php
