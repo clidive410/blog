@@ -210,3 +210,11 @@ the portal. Check what a user got from the portal with
 "login" note. Follow the link: the browser goes to `members.clidive.org/oauth/authorize?...client_id=clidive-wordpress...code_challenge_method=S256`,
 then the portal sign-in, then back to the same page with the prices shown. LOGOUT returns to the
 home page signed out of both the site and the portal.
+
+## Licence
+
+GNU General Public License, version 3 or later: see [`LICENSE`](LICENSE). The theme is based on
+[Responsive](https://wordpress.org/themes/responsive/) by CyberChimps, which is GPLv3, and the
+must-use plugins build on WordPress (GPLv2 or later), so the whole repository is under the GPL.
+Third-party scripts bundled with the theme keep their own GPL-compatible licences, noted in their
+file headers and in `wp-content/themes/clidive/readme.txt`.
