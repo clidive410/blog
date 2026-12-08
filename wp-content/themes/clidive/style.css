@@ -1541,18 +1541,8 @@ width: 60px;
 	min-height: 600px;
 }
 
-.home .widget-wrapper{
-	height: 600px; /* the three home columns stay level */
-	min-height: 260px;
-	min-width: 200px;
-}
-
 #widgets {
 	margin-top: 40px;
-}
-
-.home #widgets {
-	margin-top: 0px;
 }
 
 #widgets a {
@@ -1707,6 +1697,211 @@ max-height: 210px;
 	margin:  0;
 	padding-top: 40px;
 	text-align: center;
+}
+
+/* =Home page widgets
+    Three cards under the slider, level with each other and as tall as
+    the longest one; stacked below 844px.
+-------------------------------------------------------------- */
+.home #widgets {
+	display: flex;
+	gap: 20px;
+	margin: 0 0 24px;
+}
+
+.home #widgets > .grid {
+	display: flex;
+	flex: 1 1 0;
+	float: none;
+	margin: 0;
+	min-width: 0;
+	width: auto;
+}
+
+.home .widget-wrapper {
+	background-color: #fff;
+	border-color: #e2e2e2;
+	border-radius: 8px;
+	box-shadow: 0 1px 3px rgba(0, 0, 0, .06);
+	flex: 1 1 auto;
+	font-size: 14px;
+	margin: 0;
+	min-height: 0;
+	min-width: 0;
+	padding: 24px;
+}
+
+.home #widgets h3 {
+	color: #111;
+	font-family: 'Open Sans Condensed', sans-serif;
+	font-size: 22px;
+	font-weight: 700;
+	line-height: 1.2;
+	margin: 0 0 18px;
+	padding: 0;
+	text-transform: uppercase;
+}
+
+.home #widgets h3::after {
+	background: #fff200;
+	content: "";
+	display: block;
+	height: 4px;
+	margin-top: 8px;
+	width: 44px;
+}
+
+.home #widgets .epyt-facade,
+.home #widgets .wp-post-image {
+	border-radius: 6px;
+	overflow: hidden;
+}
+
+/* Latest post: thumbnail beside the title and date, excerpt underneath */
+.home #widgets .wp-block-latest-posts {
+	margin: 0;
+	padding: 0;
+}
+
+.home #widgets .wp-block-latest-posts li {
+	column-gap: 14px;
+	display: grid;
+	grid-template-columns: 96px 1fr;
+	grid-template-rows: auto 1fr;
+	margin: 0 0 20px;
+}
+
+.home #widgets .wp-block-latest-posts li:last-child {
+	margin-bottom: 0;
+}
+
+.home #widgets .wp-block-latest-posts__featured-image {
+	float: none;
+	grid-row: 1 / span 2;
+	margin: 0;
+}
+
+.home #widgets .wp-block-latest-posts__featured-image a {
+	display: block;
+}
+
+.home #widgets .wp-block-latest-posts__featured-image img {
+	aspect-ratio: 1;
+	display: block;
+	height: auto;
+	margin: 0;
+	object-fit: cover;
+	width: 96px;
+}
+
+.home #widgets .wp-block-latest-posts__post-title {
+	color: #111;
+	font-size: 15px;
+	font-weight: 700;
+	line-height: 1.35;
+}
+
+.home #widgets .wp-block-latest-posts__post-title:hover {
+	color: #06c;
+}
+
+.home #widgets .wp-block-latest-posts__post-date {
+	color: #767676;
+	font-size: 12px;
+	margin-top: 4px;
+}
+
+.home #widgets .wp-block-latest-posts__post-excerpt {
+	grid-column: 1 / -1;
+	line-height: 1.6;
+	margin: 14px 0 0;
+}
+
+.home #widgets .ellipsis {
+	font-size: inherit;
+}
+
+.home #widgets .read-more {
+	margin-top: 8px;
+}
+
+/* Instagram feed header (Spotlight plugin): show the Instagram glyph without
+   its dark ring, in line with the other card headings. The plugin sets
+   these styles inline, hence !important. */
+.home #widgets .FeedHeader__root {
+	align-items: center;
+	background: linear-gradient(#fff200, #fff200) left bottom / 44px 4px no-repeat !important;
+	flex-direction: row;
+	margin: 0 0 13px; /* plus the feed's own 5px gap: level with the other cards */
+	padding: 0 0 12px !important;
+}
+
+.home #widgets .FeedHeader__left-container {
+	align-items: center;
+	flex-direction: row;
+	gap: 4px;
+}
+
+.home #widgets .FeedProfilePic__root {
+	border: 0;
+	border-radius: 0;
+	height: 22px !important;
+	margin: 0 0 0 -2px !important; /* the glyph has a 2px clear edge */
+	padding: 0 !important;
+	position: relative;
+	top: 2px; /* centre on the capitals, not the line box */
+	width: 22px !important;
+}
+
+.home #widgets .FeedProfilePic__root img {
+	display: block;
+	height: 100%;
+	margin: 0;
+	width: 100%;
+}
+
+.home #widgets .FeedHeader__info {
+	margin: 0;
+	padding: 0;
+}
+
+.home #widgets .FeedHeader__username {
+	font-family: 'Open Sans Condensed', sans-serif;
+	font-size: 22px;
+	line-height: 1.2;
+	margin: 0;
+	text-transform: uppercase;
+}
+
+.home #widgets .FeedHeader__username a {
+	color: #111 !important;
+	font-weight: 700;
+}
+
+@media screen and (max-width: 844px) {
+	.home #widgets {
+		flex-direction: column;
+		gap: 16px;
+	}
+
+	/* Same space under the slider as between the cards */
+	.home .flexslider {
+		margin-bottom: 16px;
+	}
+
+	.home #wrapper > br {
+		display: none;
+	}
+}
+
+@media screen and (max-width: 600px) {
+	.home #widgets {
+		margin: 0 12px 24px;
+	}
+
+	.home .widget-wrapper {
+		padding: 20px;
+	}
 }
 
 .featured-subtitle {
@@ -2726,11 +2921,6 @@ BDO[DIR="rtl"] {
 	    margin: 20px 0 0 0;
     }
   
-	.home .widget-wrapper{
-	min-height: 0;
-	min-width: 0;
-	}
-
     .top-widget,
     .home .top-widget {
         margin-top: 0 !important;
