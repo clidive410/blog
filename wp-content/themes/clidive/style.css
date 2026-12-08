@@ -1883,6 +1883,15 @@ max-height: 210px;
 		flex-direction: column;
 		gap: 16px;
 	}
+
+	/* Same space under the slider as between the cards */
+	.home .flexslider {
+		margin-bottom: 16px;
+	}
+
+	.home #wrapper > br {
+		display: none;
+	}
 }
 
 @media screen and (max-width: 600px) {
