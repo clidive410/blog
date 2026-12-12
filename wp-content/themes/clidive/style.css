@@ -1788,6 +1788,24 @@ max-height: 210px;
 	text-transform: uppercase;
 }
 
+/* Stacked layout: the text column is a plain block. As a floated grid column
+   that loses its float it turns inline, and its side padding then opens an
+   empty line above the breadcrumb. */
+@media screen and (max-width: 844px) {
+	#content-text,
+	#content-images {
+		display: block;
+		margin-right: 0;
+		padding-left: 0;
+		padding-right: 0;
+		width: auto;
+	}
+
+	#content-images {
+		margin-top: 20px;
+	}
+}
+
 /* Phones: the content box keeps a margin, like the home page cards */
 @media screen and (max-width: 600px) {
 	#wrapper {
