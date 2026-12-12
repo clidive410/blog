@@ -12,7 +12,7 @@ wp-content/
                 clidive-smtp.php     mail through SMTP from env/secrets
                 clidive-sso.php      sign-in through the membership portal (OpenID Connect)
                 clidive-members.php  members-only gating used by the theme
-                clidive-programmes.php  reads the dive programme from the membership portal
+                clidive-programmes.php  reads the dive and training programmes from the membership portal
                 clidive-cdn.php      serves static files from static.clidive.org
 dev/            local WordPress in Docker for testing (never deployed)
 docs/           screenshots for pull requests
@@ -105,12 +105,23 @@ Diving Officer role removed in the portal stops working here at their next sign-
 - **Settings** (container environment, set in `infra`): `PROGRAMME_API_URL` (the portal over the
   internal network; default: the public portal URL) and `PROGRAMME_API_TOKEN` or `_FILE`.
 
+### Training programme
+
+The Training Programme page (`themes/clidive/training-programme-page.php`,
+`/training/training-programme/`) works the same way with the portal's training programme: the
+latest released year, `?programme=2027` for one year, and the programme in the page's ACF fields
+while none is released and for `?programme=<its year>`. What differs: the page's own text stays
+at the top for everyone, the line about the Training Officer is shown to members above the table,
+and only portal admins and WordPress editors can preview an unreleased year (the Diving Officer
+does not manage the training programme). Costs and the contacts' email addresses are in the
+portal's members view only.
+
 To try it locally, run a portal (see the `membership` repo) with a `PROGRAMME_API_TOKEN` and start
 the dev site with the same token and the portal's address as seen from the container:
 
 ```sh
 PROGRAMME_API_URL=http://host.docker.internal:8081 PROGRAMME_API_TOKEN=... docker compose -f dev/compose.yaml up -d
-docker compose -f dev/compose.yaml run --rm cli wp post meta update <page id> _wp_page_template dive-programme-page.php
+docker compose -f dev/compose.yaml run --rm cli wp post meta update <page id> _wp_page_template dive-programme-page.php   # or training-programme-page.php
 ```
 
 The portal must listen on an address the container can reach (for example `LISTEN_ADDR=172.17.0.1:8081`,

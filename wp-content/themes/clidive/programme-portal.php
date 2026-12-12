@@ -2,10 +2,15 @@
 /**
  * A programme from the membership portal, in the layout of the Dive Programme page.
  *
- * Not a page template: dive-programme-page.php includes it when the portal has a programme to
- * show (see mu-plugins/clidive-programmes.php), with:
+ * Not a page template: dive-programme-page.php and training-programme-page.php include it when
+ * the portal has a programme to show (see mu-plugins/clidive-programmes.php), with:
  *   $clidive_programme    the programme, as returned by clidive_programme_get();
- *   $clidive_legacy_year  the year of the programme still kept in the page's ACF fields, or 0.
+ *   $clidive_legacy_year  the year of the programme still kept in the page's ACF fields, or 0;
+ *   $clidive_page         optional, what differs on a page that is not the Dive Programme:
+ *                         'name' ("training programme"), 'previewers' (who else sees a preview),
+ *                         'content_first' (the page's own text is for everyone and comes first,
+ *                         not for members next to the contacts) and 'members_lead' (a line for
+ *                         members above the table).
  *
  * Members-only details (spaces, costs, deposit codes, email addresses, notes) are in
  * $clidive_programme only when the portal was asked for the members view, which happens only for
@@ -19,6 +24,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
 
+$clidive_page    = ( isset( $clidive_page ) && is_array( $clidive_page ) ? $clidive_page : array() ) + array(
+	'name'          => 'dive programme',
+	'previewers'    => 'the Diving Officer and the website editors',
+	'content_first' => false,
+	'members_lead'  => '',
+);
 $clidive_kind    = $clidive_programme['kind'];
 $clidive_members = $clidive_programme['members'] && clidive_can_view_members_content();
 $clidive_date    = static function ( string $ymd, string $format ): string {
@@ -30,12 +41,27 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 ?>
 
 <?php get_header(); ?>
+<?php if ( $clidive_page['content_first'] ) { // as training-programme-page.php ?>
+<div id="content-text">
+<?php } ?>
 <?php if ( ! isset( $options['breadcrumb'] ) || 0 == $options['breadcrumb'] ) : // phpcs:ignore Universal.Operators.StrictComparisons -- as dive-programme-page.php ?>
 	<?php echo responsive_breadcrumb_lists(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 <?php endif; ?>
+<?php if ( $clidive_page['content_first'] ) { ?>
+	<?php
+	while ( have_posts() ) :
+		the_post();
+		?>
+		<div class="post-entry">
+			<?php the_content( __( 'Read more &#8250;', 'responsive' ) ); ?>
+		</div><!-- end of .post-entry -->
+		<div class="post-edit"><?php edit_post_link( __( 'Edit', 'responsive' ) ); ?></div>
+	<?php endwhile; ?>
+</div>
+<?php } ?>
 
 <?php if ( ! $clidive_programme['released'] ) { ?>
-	<div class="dive-programme-note"><b>Preview:</b> the <?php echo esc_html( $clidive_programme['title'] ); ?> is not released yet. Only you, the Diving Officer and the website editors can see this page; everyone else still sees the current programme.</div>
+	<div class="dive-programme-note"><b>Preview:</b> the <?php echo esc_html( $clidive_programme['title'] ); ?> is not released yet. Only you, <?php echo esc_html( $clidive_page['previewers'] ); ?> can see this page; everyone else still sees the current programme.</div>
 <?php } ?>
 <?php if ( clidive_inactive_member_note() ) { ?>
 	<div class="dive-programme-note"><?php echo clidive_inactive_member_note(); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
@@ -90,6 +116,10 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 
 	<?php if ( '' !== $clidive_programme['intro'] ) { ?>
 	<div class="dive-programme-intro"><?php echo clidive_programme_show( $clidive_programme, 'intro', true ); // phpcs:ignore WordPress.Security.EscapeOutput ?></div>
+	<?php } ?>
+
+	<?php if ( $clidive_members && '' !== $clidive_page['members_lead'] ) { ?>
+	<div><?php echo esc_html( $clidive_page['members_lead'] ); ?></div>
 	<?php } ?>
 
 	<h2><?php echo esc_html( $clidive_programme['year'] ); ?> Details</h2>
@@ -197,7 +227,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 		<?php } ?>
 		<!--WP CMS Content -->
 		<?php
-		while ( have_posts() ) :
+		while ( ! $clidive_page['content_first'] && have_posts() ) :
 			the_post();
 			?>
 			<div class="post-entry">
@@ -220,7 +250,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 <?php } ?>
 
 <?php if ( $clidive_legacy_year && $clidive_legacy_year !== $clidive_programme['year'] ) { ?>
-	<p class="dive-programme-earlier" style="clear: both; padding-top: 1em;">Earlier: <a href="<?php echo esc_url( add_query_arg( 'programme', $clidive_legacy_year, get_permalink() ) ); ?>"><?php echo esc_html( $clidive_legacy_year ); ?> dive programme</a></p>
+	<p class="dive-programme-earlier" style="clear: both; padding-top: 1em;">Earlier: <a href="<?php echo esc_url( add_query_arg( 'programme', $clidive_legacy_year, get_permalink() ) ); ?>"><?php echo esc_html( $clidive_legacy_year . ' ' . $clidive_page['name'] ); ?></a></p>
 <?php } ?>
 
 <?php get_footer(); ?>
