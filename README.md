@@ -111,7 +111,8 @@ The Training Programme page (`themes/clidive/training-programme-page.php`,
 `/training/training-programme/`) works the same way with the portal's training programme: the
 latest released year, `?programme=2027` for one year, and the programme in the page's ACF fields
 while none is released and for `?programme=<its year>`. What differs: the page's own text stays
-at the top for everyone, the line about the Training Officer is shown to members above the table,
+at the top for everyone (only while the programme has no introduction in the portal, which
+replaces it), the line about the Training Officer is shown to members above the table,
 and only portal admins and WordPress editors can preview an unreleased year (the Diving Officer
 does not manage the training programme). Costs and the contacts' email addresses are in the
 portal's members view only.

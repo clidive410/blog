@@ -9,7 +9,8 @@
  *   $clidive_page         optional, what differs on a page that is not the Dive Programme:
  *                         'name' ("training programme"), 'previewers' (who else sees a preview),
  *                         'content_first' (the page's own text is for everyone and comes first,
- *                         not for members next to the contacts) and 'members_lead' (a line for
+ *                         not for members next to the contacts; it is left out when the
+ *                         programme has an introduction, which says the same) and 'members_lead' (a line for
  *                         members above the table).
  *
  * Members-only details (spaces, costs, deposit codes, email addresses, notes) are in
@@ -44,7 +45,7 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 <?php if ( ! isset( $options['breadcrumb'] ) || 0 == $options['breadcrumb'] ) : // phpcs:ignore Universal.Operators.StrictComparisons -- as dive-programme-page.php ?>
 	<?php echo responsive_breadcrumb_lists(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 <?php endif; ?>
-<?php if ( $clidive_page['content_first'] ) { // without the old page's #content-text, whose padding set the text apart from the table ?>
+<?php if ( $clidive_page['content_first'] && '' === $clidive_programme['intro'] ) { // the portal's introduction, when there is one, replaces the page's own text ?>
 	<?php
 	while ( have_posts() ) :
 		the_post();
