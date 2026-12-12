@@ -1228,7 +1228,7 @@ form div {
 
 #content-images {
 	margin-bottom: 20px;
-	margin-top: 92px;
+	margin-top: 78px; /* level with the text under the breadcrumb */
 	text-align: center;
 }
 
@@ -2518,8 +2518,18 @@ max-height: 210px;
 /* =Breadcrumb Lists
 -------------------------------------------------------------- */
 .breadcrumb-list {
+	color: #767676;
 	font-size: 12px;
-	padding: 40px 0 0 0;
+	margin-bottom: 6px;
+	overflow: hidden;
+	padding: 20px 0 0 0;
+	text-overflow: ellipsis;
+	white-space: nowrap; /* a long post title is cut with an ellipsis */
+}
+
+.breadcrumb-list .chevron {
+	color: #aaa;
+	margin: 0 3px;
 }
 
 /* =Comments
