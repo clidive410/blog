@@ -11,6 +11,33 @@ if ( !defined('ABSPATH')) exit;
  * @version        Release: 1.0
  * @filesource     wp-content/themes/clidive/training-programme-page.php
  */
+
+// As dive-programme-page.php: once a training programme is released in the membership portal,
+// the page shows that one (see mu-plugins/clidive-programmes.php and programme-portal.php).
+// Until then, whenever the portal cannot be reached, and for ?programme=<the year below>, the
+// page is rendered from its ACF fields exactly as before.
+$clidive_portal = array(
+	'programme'  => null,
+	'newer_year' => 0,
+);
+if ( function_exists( 'clidive_programme_for_page' ) && function_exists( 'get_field' ) ) {
+	$clidive_rows        = get_field( 'training_programme' );
+	$clidive_first       = is_array( $clidive_rows ) && $clidive_rows ? reset( $clidive_rows ) : null;
+	$clidive_first_from  = is_array( $clidive_first ) && ! empty( $clidive_first['from'] ) ? strtotime( (string) $clidive_first['from'] ) : false;
+	$clidive_legacy_year = $clidive_first_from ? (int) gmdate( 'Y', $clidive_first_from ) : 0;
+	$clidive_portal      = clidive_programme_for_page( 'training', $clidive_legacy_year );
+	if ( $clidive_portal['programme'] ) {
+		$clidive_programme = $clidive_portal['programme'];
+		$clidive_page      = array(
+			'name'          => 'training programme',
+			'previewers'    => 'the portal admins and the website editors',
+			'content_first' => true,
+			'members_lead'  => 'If you have ideas for other training courses or a more general training query contact either the Training Officer for diver grade training, or the Skills Development Officer for skills development courses.',
+		);
+		require __DIR__ . '/programme-portal.php';
+		return;
+	}
+}
 ?>
 <?php get_header(); ?>
 
@@ -48,6 +75,9 @@ if ( !defined('ABSPATH')) exit;
 	</div>
 <?php } ?>
 
+<?php if ( $clidive_portal['newer_year'] ) { ?>
+	<div class="dive-programme-note">This is the <?php echo esc_html( $clidive_legacy_year ); ?> programme. <a href="<?php echo esc_url( get_permalink() ); ?>">See the <?php echo esc_html( $clidive_portal['newer_year'] ); ?> training programme</a>.</div>
+<?php } ?>
 <!-- Generate Training Programme Table, from ACF entries -->
 <?php $dive_programme = get_field('training_programme');?>
 <div class="dive-programme-table">

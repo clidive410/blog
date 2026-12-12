@@ -1,7 +1,7 @@
 <?php
 /**
  * Plugin Name: Clidive Programmes
- * Description: Reads the dive programme from the membership portal (/api/programmes) for the theme's programme pages. The portal decides when a programme is released; this plugin only asks for the view the visitor may see (public, or members with the shared token) and never lets a portal problem break the page: every failure means "no programme from the portal". Settings from the container environment: PROGRAMME_API_URL, PROGRAMME_API_TOKEN_FILE. Managed in the clidive410/blog repo.
+ * Description: Reads the dive and training programmes from the membership portal (/api/programmes) for the theme's programme pages. The portal decides when a programme is released; this plugin only asks for the view the visitor may see (public, or members with the shared token) and never lets a portal problem break the page: every failure means "no programme from the portal". Settings from the container environment: PROGRAMME_API_URL, PROGRAMME_API_TOKEN_FILE. Managed in the clidive410/blog repo.
  * Version: 1.0
  */
 
@@ -54,10 +54,11 @@ function clidive_programme_requested_year(): int {
 }
 
 /**
- * Who may look at a programme before its release: the Diving Officer and portal admins (roles
- * from the last sign-in through the portal) and WordPress editors and administrators.
+ * Who may look at a programme of $kind before its release: the people who manage it in the
+ * portal (portal admins, and the Diving Officer for the dive programme; roles from the last
+ * sign-in through the portal) and WordPress editors and administrators.
  */
-function clidive_programme_can_preview(): bool {
+function clidive_programme_can_preview( string $kind ): bool {
 	if ( ! is_user_logged_in() ) {
 		return false;
 	}
@@ -65,7 +66,7 @@ function clidive_programme_can_preview(): bool {
 		return true;
 	}
 	$roles = json_decode( (string) get_user_meta( get_current_user_id(), 'clidive_roles', true ), true );
-	return is_array( $roles ) && ( in_array( 'diving_officer', $roles, true ) || in_array( 'admin', $roles, true ) );
+	return is_array( $roles ) && ( in_array( 'admin', $roles, true ) || ( 'dive' === $kind && in_array( 'diving_officer', $roles, true ) ) );
 }
 
 /** A plain string from untrusted JSON, without control characters other than new lines (a tab becomes a space). */
@@ -321,7 +322,7 @@ function clidive_programme_for_page( string $kind, int $legacy_year = 0 ): array
 		}
 		if ( $requested ) {
 			$programme = clidive_programme_get( $kind, $requested, $members, false, true );
-			if ( ! $programme && clidive_programme_can_preview() ) {
+			if ( ! $programme && clidive_programme_can_preview( $kind ) ) {
 				$programme = clidive_programme_get( $kind, $requested, true, true );
 			}
 			if ( $programme ) {
