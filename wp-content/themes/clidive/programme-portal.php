@@ -41,13 +41,10 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 ?>
 
 <?php get_header(); ?>
-<?php if ( $clidive_page['content_first'] ) { // as training-programme-page.php ?>
-<div id="content-text">
-<?php } ?>
 <?php if ( ! isset( $options['breadcrumb'] ) || 0 == $options['breadcrumb'] ) : // phpcs:ignore Universal.Operators.StrictComparisons -- as dive-programme-page.php ?>
 	<?php echo responsive_breadcrumb_lists(); // phpcs:ignore WordPress.Security.EscapeOutput ?>
 <?php endif; ?>
-<?php if ( $clidive_page['content_first'] ) { ?>
+<?php if ( $clidive_page['content_first'] ) { // without the old page's #content-text, whose padding set the text apart from the table ?>
 	<?php
 	while ( have_posts() ) :
 		the_post();
@@ -57,7 +54,6 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 		</div><!-- end of .post-entry -->
 		<div class="post-edit"><?php edit_post_link( __( 'Edit', 'responsive' ) ); ?></div>
 	<?php endwhile; ?>
-</div>
 <?php } ?>
 
 <?php if ( ! $clidive_programme['released'] ) { ?>
