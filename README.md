@@ -71,9 +71,8 @@ scheduled or published in WordPress.
 
 | Request | Shows |
 |---------|-------|
-| `/diving/dive-programme/` | The latest programme released in the portal. While none is released: the 2026 programme from the page's ACF fields, exactly as before. |
+| `/diving/dive-programme/` | The latest programme released in the portal. While none is released: a short note that the programme is not available. |
 | `?programme=2027` | That year, once released. Before its release only the Diving Officer, portal admins and WordPress editors see it, marked "Preview"; everyone else gets the page above, with no hint that the year exists. |
-| `?programme=2026` | The programme in the page's ACF fields (the year of its first trip), with a link to the current one. |
 
 The parameter is `programme`, not `year`: WordPress reserves `year` for date archives. Who may
 preview comes from the roles the portal reported at the person's last sign-in on this site, so a
@@ -99,9 +98,15 @@ Diving Officer role removed in the portal stops working here at their next sign-
 - **It cannot break the page.** If the portal is unreachable, slow (3 s limit), answers with an
   error or with something that is not a programme, the plain page shows the last good answer (up
   to a day old), and the portal is left alone for 30 seconds. If the portal refuses the token
-  (rotated on one side only), members see the public view until it is fixed; the error log says so. Without one, the page is rendered from the
-  ACF fields as before. With nothing released in the portal the page's HTML is byte for byte what
-  the old template produced.
+  (rotated on one side only), members see the public view until it is fixed; the error log says so.
+  Without a programme to show, the page says that it is not available at the moment.
+- **Titles.** The page's titles are typed in WordPress (and in All in One SEO) with a year. While
+  a portal programme is shown, a year in the title, `og:title` and `twitter:title` becomes that
+  programme's year, so nobody has to rename the page each year.
+- **The old ACF programmes are not read any more.** The fields (`dive_programme`,
+  `dive_programme_intro`, `dive_programme_contacts`, `training_programme`,
+  `training_programme_contacts`) and their values are still in WordPress until they are deleted
+  there (#18).
 - **Settings** (container environment, set in `infra`): `PROGRAMME_API_URL` (the portal over the
   internal network; default: the public portal URL) and `PROGRAMME_API_TOKEN` or `_FILE`.
 
@@ -109,8 +114,7 @@ Diving Officer role removed in the portal stops working here at their next sign-
 
 The Training Programme page (`themes/clidive/training-programme-page.php`,
 `/training/training-programme/`) works the same way with the portal's training programme: the
-latest released year, `?programme=2027` for one year, and the programme in the page's ACF fields
-while none is released and for `?programme=<its year>`. What differs: the page's own text stays
+latest released year and `?programme=2027` for one year. What differs: the page's own text stays
 at the top for everyone (only while the programme has no introduction in the portal, which
 replaces it), the line about the Training Officer is shown to members above the table,
 and only portal admins and WordPress editors can preview an unreleased year (the Diving Officer
