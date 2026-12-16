@@ -32,7 +32,7 @@ function clidive_cdn_rewrite( string $html, string $cdn_host ): string {
 	$site    = preg_replace( '~^https?://(?:www\.)?~i', '', untrailingslashit( home_url() ) );
 	$pattern = '~https?://(?:www\.)?' . preg_quote( $site, '~' )
 		. '(/(?:wp-content/(?:uploads|themes|plugins)|wp-includes)/[^\s"\'<>()?#]+'
-		. '\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|woff2?|ttf|otf|eot))'
+		. '\.(?:png|jpe?g|gif|webp|avif|svg|ico|css|js|woff2?|ttf|otf|eot|mov|mp4|m4v|webm))'
 		. '(\?ver=[\w.+%-]*)?(?![\w./?&#%=-])~i';
 
 	$rewritten = preg_replace_callback(
