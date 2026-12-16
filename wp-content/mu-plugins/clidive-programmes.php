@@ -294,48 +294,33 @@ function clidive_programme_get( string $kind, $which, bool $members, bool $previ
 }
 
 /**
- * Decides what a programme page shows. $legacy_year is the year of the programme still kept in
- * WordPress itself (ACF), 0 if none.
- *
- * Returns array( 'programme' => ?array, 'newer_year' => int ):
- * - 'programme' is the portal's programme to render, or null to render the page as it always was;
- * - 'newer_year' is set when the visitor asked for the legacy year while the portal has a
- *   released programme, so the page can link to it.
+ * The portal programme a programme page shows, or null when there is none to show (nothing
+ * released, or the portal cannot be reached and there is no recent copy): the page then says so.
+ * The programmes once typed into the pages' ACF fields are no longer read.
  *
  * No parameter: the latest released year from the portal, from the cache (see
  * clidive_programme_get), so the page is fast. ?programme=YYYY: that year, asked from the portal
  * now, when it is released or for the people who may preview it; anyone else gets the page they
- * would get without the parameter, with no hint that the year exists. Any error: the legacy page.
+ * would get without the parameter, with no hint that the year exists.
  */
-function clidive_programme_for_page( string $kind, int $legacy_year = 0 ): array {
-	$result = array(
-		'programme'  => null,
-		'newer_year' => 0,
-	);
+function clidive_programme_for_page( string $kind ): ?array {
 	try {
 		$members   = function_exists( 'clidive_can_view_members_content' ) && clidive_can_view_members_content();
 		$requested = clidive_programme_requested_year();
-		if ( $requested && $requested === $legacy_year ) {
-			$current              = clidive_programme_get( $kind, 'current', false );
-			$result['newer_year'] = $current && $current['year'] !== $legacy_year ? $current['year'] : 0;
-			return $result;
-		}
 		if ( $requested ) {
 			$programme = clidive_programme_get( $kind, $requested, $members, false, true );
 			if ( ! $programme && clidive_programme_can_preview( $kind ) ) {
 				$programme = clidive_programme_get( $kind, $requested, true, true );
 			}
 			if ( $programme ) {
-				$result['programme'] = $programme;
-				return $result;
+				return $programme;
 			}
 		}
-		$result['programme'] = clidive_programme_get( $kind, 'current', $members );
+		return clidive_programme_get( $kind, 'current', $members );
 	} catch ( \Throwable $e ) {
 		error_log( 'clidive-programmes: ' . $e->getMessage() ); // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-		$result['programme'] = null;
+		return null;
 	}
-	return $result;
 }
 
 /** "£350" or "£45.50" from the portal's "350.00"; '' when there is no amount. */
@@ -403,3 +388,45 @@ function clidive_programme_contacts( array $programme ): array {
 	uasort( $contacts, static fn( $a, $b ) => strcasecmp( $a['name'], $b['name'] ) );
 	return array_values( $contacts );
 }
+
+/**
+ * The year of the portal programme the page is showing, or 0. programme-portal.php sets it
+ * before the header is printed.
+ */
+function clidive_programme_shown_year( int $set = 0 ): int {
+	static $year = 0;
+	if ( $set ) {
+		$year = $set;
+	}
+	return $year;
+}
+
+/**
+ * The page's titles are typed in WordPress with a year ("Clidive's 2026 Dive Programme") and
+ * nobody updates them when the portal releases the next programme. While a portal programme is
+ * shown, a year in a title becomes that programme's year; a title without a year stays as it is.
+ */
+function clidive_programme_title_year( $title ) {
+	$year = clidive_programme_shown_year();
+	if ( ! $year || ! is_string( $title ) ) {
+		return $title;
+	}
+	return (string) preg_replace( '/\b(?:19|20)[0-9]{2}\b/', (string) $year, $title );
+}
+add_filter( 'wp_title', 'clidive_programme_title_year', 99 );
+add_filter( 'pre_get_document_title', 'clidive_programme_title_year', 99 );
+add_filter( 'aioseo_title', 'clidive_programme_title_year', 99 ); // All in One SEO: <title>
+
+/** All in One SEO's social titles (og:title, twitter:title), which carry a year of their own. */
+function clidive_programme_social_title_year( $tags ) {
+	if ( is_array( $tags ) ) {
+		foreach ( array( 'og:title', 'twitter:title' ) as $key ) {
+			if ( isset( $tags[ $key ] ) ) {
+				$tags[ $key ] = clidive_programme_title_year( $tags[ $key ] );
+			}
+		}
+	}
+	return $tags;
+}
+add_filter( 'aioseo_facebook_tags', 'clidive_programme_social_title_year', 99 );
+add_filter( 'aioseo_twitter_tags', 'clidive_programme_social_title_year', 99 );

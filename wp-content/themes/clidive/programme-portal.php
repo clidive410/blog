@@ -2,10 +2,10 @@
 /**
  * A programme from the membership portal, in the layout of the Dive Programme page.
  *
- * Not a page template: dive-programme-page.php and training-programme-page.php include it when
- * the portal has a programme to show (see mu-plugins/clidive-programmes.php), with:
- *   $clidive_programme    the programme, as returned by clidive_programme_get();
- *   $clidive_legacy_year  the year of the programme still kept in the page's ACF fields, or 0;
+ * Not a page template: dive-programme-page.php and training-programme-page.php include it
+ * (see mu-plugins/clidive-programmes.php), with:
+ *   $clidive_programme    the programme, as returned by clidive_programme_for_page(), or null
+ *                         when there is none to show: the page then only says so;
  *   $clidive_page         optional, what differs on a page that is not the Dive Programme:
  *                         'name' ("training programme"), 'previewers' (who else sees a preview),
  *                         'content_first' (the page's own text is for everyone and comes first,
@@ -31,6 +31,15 @@ $clidive_page    = ( isset( $clidive_page ) && is_array( $clidive_page ) ? $clid
 	'content_first' => false,
 	'members_lead'  => '',
 );
+if ( ! is_array( $clidive_programme ) ) {
+	get_header();
+	if ( ! isset( $options['breadcrumb'] ) || 0 == $options['breadcrumb'] ) { // phpcs:ignore Universal.Operators.StrictComparisons -- as below
+		echo responsive_breadcrumb_lists(); // phpcs:ignore WordPress.Security.EscapeOutput
+	}
+	echo '<div class="dive-programme-note">The ' . esc_html( $clidive_page['name'] ) . ' is not available at the moment. Please come back later.</div>';
+	get_footer();
+	return;
+}
 $clidive_kind    = $clidive_programme['kind'];
 $clidive_members = $clidive_programme['members'] && clidive_can_view_members_content();
 $clidive_date    = static function ( string $ymd, string $format ): string {
@@ -39,6 +48,8 @@ $clidive_date    = static function ( string $ymd, string $format ): string {
 // Columns of the wide table, for the width of the description row.
 $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 	+ ( $clidive_members ? 1 + ( $clidive_kind['uses_bookings'] ? 1 : 0 ) + ( $clidive_kind['uses_deposit'] ? 1 : 0 ) : 0 );
+// A year in the page's title follows the programme shown (mu-plugins/clidive-programmes.php).
+clidive_programme_shown_year( (int) $clidive_programme['year'] );
 ?>
 
 <?php get_header(); ?>
@@ -244,10 +255,6 @@ $clidive_columns = 5 + ( $clidive_kind['uses_grade'] ? 1 : 0 )
 			<?php } ?>
 		</table>
 	</div>
-<?php } ?>
-
-<?php if ( $clidive_legacy_year && $clidive_legacy_year !== $clidive_programme['year'] ) { ?>
-	<p class="dive-programme-earlier" style="clear: both; padding-top: 1em;">Earlier: <a href="<?php echo esc_url( add_query_arg( 'programme', $clidive_legacy_year, get_permalink() ) ); ?>"><?php echo esc_html( $clidive_legacy_year . ' ' . $clidive_page['name'] ); ?></a></p>
 <?php } ?>
 
 <?php get_footer(); ?>
